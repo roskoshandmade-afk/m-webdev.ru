@@ -34,7 +34,7 @@ jobs:
         run: npm run build
 
       - name: Install Playwright core for prerender
-        run: npm install --no-save playwright-core
+        run: npm install --no-save --legacy-peer-deps playwright-core
 
       - name: Run SEO Prerender
         env:
