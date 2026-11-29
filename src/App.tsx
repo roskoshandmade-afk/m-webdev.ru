@@ -7,6 +7,7 @@ import {HeroSection} from './components/HeroSection';
 import {LeadCaptureSection} from './components/LeadCaptureSection';
 import {PrivacyModal} from './components/PrivacyModal';
 import {ProcessAndProof} from './components/ProcessAndProof';
+import {ProposalModal} from './components/ProposalModal';
 import {ServiceComparisonSection} from './components/ServiceComparisonSection';
 import {ServicesAndCalculator} from './components/ServicesAndCalculator';
 import {WhyMWebSection} from './components/WhyMWebSection';
@@ -19,14 +20,35 @@ import {
 } from './utils/briefFormatter';
 import {trackCalcInteraction} from './utils/metrica';
 
+const DEV_MODE_STORAGE_KEY = 'mweb_dev_mode_v1';
+
 export default function App() {
   const [calcState, setCalcState] = useState<CalculatorState>(() => loadCalculatorState());
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [devModalOpen, setDevModalOpen] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem(DEV_MODE_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
   const contactInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     saveCalculatorState(calcState);
   }, [calcState]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(DEV_MODE_STORAGE_KEY, String(devModalOpen));
+      } catch {
+        // ignore
+      }
+    }
+  }, [devModalOpen]);
 
   const scrollToSection = (sectionId: string, focusContactInput = false) => {
     const element = document.getElementById(sectionId);
@@ -180,9 +202,19 @@ export default function App() {
         <LeadCaptureSection calcState={calcState} nameInputRef={contactInputRef} />
       </main>
 
-      <Footer onOpenPrivacy={() => setPrivacyOpen(true)} />
+      <Footer
+        onOpenPrivacy={() => setPrivacyOpen(true)}
+        onToggleDevMode={() => setDevModalOpen(true)}
+      />
 
       <PrivacyModal isOpen={privacyOpen} onClose={() => setPrivacyOpen(false)} />
+
+      <ProposalModal
+        isOpen={devModalOpen}
+        onClose={() => setDevModalOpen(false)}
+        calcState={calcState}
+        onUpdateCalcState={setCalcState}
+      />
     </div>
   );
 }

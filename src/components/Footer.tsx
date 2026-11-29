@@ -8,9 +8,10 @@ import {MWebLogo} from './MWebLogo';
 
 interface FooterProps {
   onOpenPrivacy: () => void;
+  onToggleDevMode: () => void;
 }
 
-export function Footer({onOpenPrivacy}: FooterProps) {
+export function Footer({onOpenPrivacy, onToggleDevMode}: FooterProps) {
   const safeMaxHref =
     getSafeHttpsUrl(MAX_PROFILE_URL) ??
     'https://max.ru/u/f9LHodD0cOI0Lot98NYptOQhSk7YF0raqppODtBQRVk-kXF2B4txMgE0xl0';
@@ -90,6 +91,14 @@ export function Footer({onOpenPrivacy}: FooterProps) {
             className="hover:text-[#0F172A] underline-offset-4 hover:underline decoration-[#2563EB] decoration-2 transition-colors whitespace-nowrap shrink-0 bg-transparent border-none cursor-pointer text-sm font-medium text-[#475569]"
           >
             Политика конфиденциальности
+          </button>
+          <button
+            type="button"
+            onClick={onToggleDevMode}
+            className="text-xs font-semibold px-2.5 py-1 rounded-md bg-[#F1F5F9] hover:bg-[#2563EB] text-[#475569] hover:text-white transition-colors cursor-pointer"
+            title="Скрытая панель коммерческого предложения для разработчика"
+          >
+            Режим КП (Dev)
           </button>
         </nav>
       </div>

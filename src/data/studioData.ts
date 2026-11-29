@@ -19,7 +19,9 @@ export type AddonId =
   | 'tg-channel'
   | 'presentation-pdf'
   | 'qr-menu'
-  | 'digital-card';
+  | 'digital-card'
+  | 'max-bot'
+  | 'avito-bot';
 
 export interface ServiceOption {
   id: string;
@@ -322,7 +324,7 @@ export const SERVICE_CATALOG: ServiceOption[] = [
     addonId: 'layout-content',
   },
 
-  // Telegram-боты
+  // Telegram-боты и чат-боты
   {
     id: 'srv-tgbot',
     category: 'bots',
@@ -334,6 +336,34 @@ export const SERVICE_CATALOG: ServiceOption[] = [
     maxDays: 2,
     turnaround: '1–2 дня',
     kind: 'primary',
+  },
+  {
+    id: 'srv-maxbot',
+    category: 'bots',
+    title: 'Чат-бот для мессенджера MAX',
+    subtitle: 'Автоответы, сценарии заявок/квизов и передача лидов в чат/менеджеру с работой без VPN для клиентов в Крыму и РФ (в пакете с сайтом — 6 000 ₽)',
+    price: 8000,
+    priceLabel: 'от 8 000 ₽',
+    packagePriceLabel: 'В пакете с сайтом: 6 000 ₽ (выгода 2 000 ₽)',
+    minDays: 1,
+    maxDays: 2,
+    turnaround: '1–2 дня',
+    kind: 'addon',
+    addonId: 'max-bot',
+  },
+  {
+    id: 'srv-avitobot',
+    category: 'bots',
+    title: 'Чат-бот / автоответчик для Авито',
+    subtitle: 'Автоматизация переписок в чатах объявлений через API Авито, ответы на частые вопросы, сбор контактов и передача диалога менеджеру (в пакете с сайтом — 7 000 ₽)',
+    price: 9000,
+    priceLabel: 'от 9 000 ₽',
+    packagePriceLabel: 'В пакете с сайтом: 7 000 ₽ (выгода 2 000 ₽)',
+    minDays: 1,
+    maxDays: 2,
+    turnaround: '1–2 дня',
+    kind: 'addon',
+    addonId: 'avito-bot',
   },
 
   // Продвижение, Карты и соцсети
@@ -487,6 +517,24 @@ export const SERVICE_CATALOG: ServiceOption[] = [
 
 export const ADDON_OPTIONS: AddonOption[] = [
   // Пакетные опции с выгодой
+  {
+    id: 'max-bot',
+    title: 'Чат-бот для MAX',
+    basePrice: 8000,
+    price: 6000,
+    savings: 2000,
+    extraDays: 1,
+    timingNote: '+1–2 дня',
+  },
+  {
+    id: 'avito-bot',
+    title: 'Чат-бот для Авито',
+    basePrice: 9000,
+    price: 7000,
+    savings: 2000,
+    extraDays: 1,
+    timingNote: '+1–2 дня',
+  },
   {
     id: 'yandex-maps',
     title: 'Яндекс Бизнес + Карты',
