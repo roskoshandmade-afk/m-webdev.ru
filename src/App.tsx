@@ -45,7 +45,38 @@ export default function App() {
     setCalcState((prev) => ({
       ...prev,
       primaryServiceId: primaryId,
+      isPriceFrom: false,
     }));
+    scrollToSection('calculator');
+  };
+
+  const handleSelectCase = (caseId: 'evgenika' | 'mweb-calc' | 'body-tuning' | 'studio-pulse') => {
+    trackCalcInteraction();
+    if (caseId === 'evgenika') {
+      setCalcState({
+        primaryServiceId: 'srv-landing',
+        addonIds: ['domain-hosting-rf', 'basic-seo'],
+        isPriceFrom: false,
+      });
+    } else if (caseId === 'mweb-calc') {
+      setCalcState({
+        primaryServiceId: 'srv-landing',
+        addonIds: ['domain-hosting-rf', 'basic-seo'],
+        isPriceFrom: false,
+      });
+    } else if (caseId === 'body-tuning') {
+      setCalcState({
+        primaryServiceId: 'srv-webapp-pwa',
+        addonIds: ['webapp-maintenance'],
+        isPriceFrom: true,
+      });
+    } else if (caseId === 'studio-pulse') {
+      setCalcState({
+        primaryServiceId: 'srv-webapp-dashboard',
+        addonIds: ['webapp-retainer'],
+        isPriceFrom: true,
+      });
+    }
     scrollToSection('calculator');
   };
 
@@ -58,8 +89,10 @@ export default function App() {
             ? [...prev.addonIds, service.alsoAddAddonId]
             : prev.addonIds;
         return {
+          ...prev,
           primaryServiceId: service.id,
           addonIds: nextAddons,
+          isPriceFrom: false,
         };
       }
 
@@ -138,7 +171,7 @@ export default function App() {
           onProceedToLead={() => scrollToSection('lead-form', true)}
         />
 
-        <CasesSection onWantSimilar={() => scrollToSection('lead-form', true)} />
+        <CasesSection onSelectCase={handleSelectCase} />
 
         <ProcessAndProof />
 

@@ -10,11 +10,13 @@ export const CALCULATOR_STORAGE_KEY = 'm_web_calculator_v1';
 export interface CalculatorState {
   primaryServiceId: string;
   addonIds: AddonId[];
+  isPriceFrom?: boolean;
 }
 
 export const DEFAULT_CALCULATOR_STATE: CalculatorState = {
   primaryServiceId: 'srv-landing',
   addonIds: ['domain-hosting-rf'],
+  isPriceFrom: false,
 };
 
 const PRIMARY_SERVICES = SERVICE_CATALOG.filter((item) => item.kind === 'primary');
@@ -46,7 +48,9 @@ export function loadCalculatorState(): CalculatorState {
       addonIds = addonIds.filter((id) => id !== 'geo-package');
     }
 
-    return {primaryServiceId, addonIds};
+    const isPriceFrom = Boolean(parsed.isPriceFrom);
+
+    return {primaryServiceId, addonIds, isPriceFrom};
   } catch {
     return DEFAULT_CALCULATOR_STATE;
   }
@@ -107,13 +111,15 @@ export function calculateEstimate(state: CalculatorState) {
     turnaround = formatDaysRange(minDays, maxDays);
   }
 
+  const formattedCost = (state.isPriceFrom ? 'от ' : '') + formatRub(totalCost);
+
   return {
     service,
     addons,
     totalCost,
     totalSavings,
     formattedSavings: formatRub(totalSavings),
-    formattedCost: formatRub(totalCost),
+    formattedCost,
     turnaround,
   };
 }

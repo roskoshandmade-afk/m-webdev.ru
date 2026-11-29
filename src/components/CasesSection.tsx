@@ -2,11 +2,12 @@ import {ArrowRight, ExternalLink, Globe, LayoutDashboard, Smartphone, Stethoscop
 import {PalmShadows} from './PalmShadows';
 
 interface CasesSectionProps {
-  onWantSimilar: () => void;
+  onSelectCase: (caseId: 'evgenika' | 'mweb-calc' | 'body-tuning' | 'studio-pulse') => void;
 }
 
 const CASES_DATA = [
   {
+    id: 'evgenika' as const,
     title: 'Evgenika Club — сайт для премиального клуба',
     url: 'https://evgenika-club.ru',
     description: 'Запуск на РФ-облаке 0 ₽/мес без VPN, полная SEO-оптимизация, подключение Яндекс Метрики и прямые заявки в мессенджеры.',
@@ -16,6 +17,7 @@ const CASES_DATA = [
     imageSlot: '/cases/evgenika.jpg',
   },
   {
+    id: 'mweb-calc' as const,
     title: 'Калькулятор и бриф-система M_WEB',
     url: 'https://m-webdev.ru',
     description: 'Интерактивная архитектурная сметная система с сохранением в localStorage, пакетными скидками и мгновенным формированием брифа.',
@@ -25,6 +27,7 @@ const CASES_DATA = [
     imageSlot: '/cases/mweb-calc.jpg',
   },
   {
+    id: 'body-tuning' as const,
     title: '«Настройка тела» — веб-приложение студии',
     url: '',
     description: 'Приложение для студии массажа и кинезиологии: онлайн-анкета, приём и анамнез, ММТ, тейпирование, дневник приёмов, реабилитация и конструктор ЛФК/АФК с офлайн-готовностью.',
@@ -34,6 +37,7 @@ const CASES_DATA = [
     imageSlot: '/cases/body-tuning.jpg',
   },
   {
+    id: 'studio-pulse' as const,
     title: '«Пульс студии» — аналитический дашборд',
     url: '',
     description: 'Учёт проектов для студии дизайна интерьеров: выручка по КП, контроль ФОТ и лимитов, маржинальность объектов, риски и отклонения, экспорт/бэкап JSON.',
@@ -44,7 +48,7 @@ const CASES_DATA = [
   },
 ];
 
-export function CasesSection({onWantSimilar}: CasesSectionProps) {
+export function CasesSection({onSelectCase}: CasesSectionProps) {
   return (
     <section id="cases" className="relative overflow-hidden py-16 sm:py-24 bg-transparent border-b border-[#E2E8F0] scroll-mt-20">
       <PalmShadows variant="services" />
@@ -65,7 +69,7 @@ export function CasesSection({onWantSimilar}: CasesSectionProps) {
             const Icon = item.icon;
             return (
               <div
-                key={item.title}
+                key={item.id}
                 className="floating-card rounded-2xl border border-[#E2E8F0] bg-white p-6 flex flex-col justify-between gap-6"
               >
                 <div className="space-y-4">
@@ -75,7 +79,6 @@ export function CasesSection({onWantSimilar}: CasesSectionProps) {
                       src={item.imageSlot}
                       alt={item.title}
                       onError={(e) => {
-                        // Fallback to icon badge if image fails to load from public/cases/
                         (e.currentTarget as HTMLElement).style.display = 'none';
                       }}
                       className="absolute inset-0 w-full h-full object-cover opacity-90 hover:scale-105 transition-transform duration-300"
@@ -119,7 +122,7 @@ export function CasesSection({onWantSimilar}: CasesSectionProps) {
 
                 <button
                   type="button"
-                  onClick={onWantSimilar}
+                  onClick={() => onSelectCase(item.id)}
                   className="w-full min-h-[44px] px-4 py-2 rounded-full bg-[#F8FAFC] hover:bg-[#2563EB] border border-[#E2E8F0] hover:border-[#2563EB] text-[#0F172A] hover:text-white font-semibold text-xs sm:text-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>Хочу похожий проект</span>

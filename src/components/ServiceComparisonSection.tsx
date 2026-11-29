@@ -96,7 +96,7 @@ export function ServiceComparisonSection({onSelectServiceAndScroll}: ServiceComp
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[#2563EB] shrink-0 mt-1" aria-hidden="true" />
-                  <span>Интеграция с Яндекс Директом и Метрикой (цели 114694435)</span>
+                  <span>Интеграция с Яндекс Директом и Метрикой</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[#2563EB] shrink-0 mt-1" aria-hidden="true" />
