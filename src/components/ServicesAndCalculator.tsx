@@ -14,6 +14,12 @@ import {
   formatRub,
   type CalculatorState,
 } from '../utils/briefFormatter';
+import {
+  getHumanTabLabel,
+  getHumanServiceTitle,
+  getHumanServiceSubtitle,
+  type CopyMode,
+} from '../utils/copyMode';
 import {PalmShadows} from './PalmShadows';
 
 function pluralizeServices(count: number): string {
@@ -34,6 +40,8 @@ interface ServicesAndCalculatorProps {
   onToggleAddon: (addonId: AddonId) => void;
   onReset: () => void;
   onProceedToLead: () => void;
+  copyMode: CopyMode;
+  onToggleCopyMode: (mode: CopyMode) => void;
 }
 
 export function ServicesAndCalculator({
@@ -42,6 +50,8 @@ export function ServicesAndCalculator({
   onToggleAddon,
   onReset,
   onProceedToLead,
+  copyMode,
+  onToggleCopyMode,
 }: ServicesAndCalculatorProps) {
   const [activeTab, setActiveTab] = useState<ServiceCategoryId>('sites');
 
@@ -78,6 +88,42 @@ export function ServicesAndCalculator({
           </p>
         </div>
 
+        {/* Copy Mode Toggle Bar */}
+        <div className="mb-6 bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div className="space-y-1">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">
+              Режим описания услуг
+            </span>
+            <p className="text-xs text-[#475569]">
+              По-человечески — переводим сложные айтишные термины на простой язык задач, клиентов и заявок.
+            </p>
+          </div>
+          <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-[#E2E8F0] shrink-0">
+            <button
+              type="button"
+              onClick={() => onToggleCopyMode('standard')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                copyMode === 'standard'
+                  ? 'bg-[#0F172A] text-white shadow-sm'
+                  : 'text-[#475569] hover:text-[#0F172A]'
+              }`}
+            >
+              Стандартный
+            </button>
+            <button
+              type="button"
+              onClick={() => onToggleCopyMode('human')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                copyMode === 'human'
+                  ? 'bg-[#2563EB] text-white shadow-sm'
+                  : 'text-[#475569] hover:text-[#0F172A]'
+              }`}
+            >
+              По-человечески
+            </button>
+          </div>
+        </div>
+
         {/* 5 Clean Category Tabs in a Single-Row Scrollable Control Rail */}
         <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden mb-8">
           <div
@@ -88,6 +134,7 @@ export function ServicesAndCalculator({
             {SERVICE_TABS.map((tab) => {
               const active = activeTab === tab.id;
               const count = SERVICE_CATALOG.filter((item) => item.category === tab.id).length;
+              const tabLabel = copyMode === 'human' ? getHumanTabLabel(tab.id, tab.label) : tab.label;
               return (
                 <button
                   key={tab.id}
@@ -103,7 +150,7 @@ export function ServicesAndCalculator({
                       : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]'
                   }`}
                 >
-                  <span className="whitespace-nowrap">{tab.label}</span>
+                  <span className="whitespace-nowrap">{tabLabel}</span>
                   <span
                     className={`text-xs font-medium tabular-nums shrink-0 ${
                       active ? 'text-slate-300' : 'text-slate-400'
@@ -138,6 +185,8 @@ export function ServicesAndCalculator({
                   >
                     {tabServices.map((service) => {
                       const selected = isServiceSelected(service);
+                      const displayTitle = copyMode === 'human' ? getHumanServiceTitle(service.id, service.title) : service.title;
+                      const displaySubtitle = copyMode === 'human' ? getHumanServiceSubtitle(service.id, service.subtitle) : service.subtitle;
                       return (
                         <div
                           key={service.id}
@@ -159,12 +208,12 @@ export function ServicesAndCalculator({
                             </div>
 
                             <h3 className="text-base font-bold text-[#0F172A] leading-snug">
-                              {service.title}
+                              {displayTitle}
                             </h3>
 
-                            {service.subtitle && (
+                            {displaySubtitle && (
                               <p className="text-xs text-[#475569] leading-relaxed">
-                                {service.subtitle}
+                                {displaySubtitle}
                               </p>
                             )}
 
@@ -304,7 +353,7 @@ export function ServicesAndCalculator({
                 <div className="space-y-0.5 min-w-0">
                   <p className="text-xs text-[#475569]">Основная услуга</p>
                   <p className="text-sm sm:text-base font-bold text-[#0F172A] truncate">
-                    {estimate.service.title}
+                    {copyMode === 'human' ? getHumanServiceTitle(estimate.service.id, estimate.service.title) : estimate.service.title}
                   </p>
                 </div>
                 <span className="font-heading text-sm sm:text-base font-extrabold text-[#0F172A] tabular-nums shrink-0">

@@ -18,12 +18,14 @@ import {
   saveCalculatorState,
   type CalculatorState,
 } from './utils/briefFormatter';
+import {loadCopyMode, saveCopyMode, type CopyMode} from './utils/copyMode';
 import {trackCalcInteraction} from './utils/metrica';
 
 const DEV_MODE_STORAGE_KEY = 'mweb_dev_mode_v1';
 
 export default function App() {
   const [calcState, setCalcState] = useState<CalculatorState>(() => loadCalculatorState());
+  const [copyMode, setCopyMode] = useState<CopyMode>(() => loadCopyMode());
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [devModalOpen, setDevModalOpen] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -39,6 +41,10 @@ export default function App() {
   useEffect(() => {
     saveCalculatorState(calcState);
   }, [calcState]);
+
+  useEffect(() => {
+    saveCopyMode(copyMode);
+  }, [copyMode]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -191,6 +197,8 @@ export default function App() {
           onToggleAddon={handleToggleAddon}
           onReset={handleResetCalculator}
           onProceedToLead={() => scrollToSection('lead-form', true)}
+          copyMode={copyMode}
+          onToggleCopyMode={setCopyMode}
         />
 
         <CasesSection onSelectCase={handleSelectCase} />
