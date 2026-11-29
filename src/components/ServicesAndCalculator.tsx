@@ -230,7 +230,7 @@ export function ServicesAndCalculator({
                       type="button"
                       onClick={() => onToggleAddon(addon.id)}
                       aria-pressed={active}
-                      className={`min-h-[40px] px-3.5 py-2 rounded-full border text-xs sm:text-sm font-medium transition-colors inline-flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                      className={`min-h-[42px] px-3.5 py-2 rounded-2xl sm:rounded-full border text-xs sm:text-sm font-medium transition-colors inline-flex flex-wrap items-center gap-2 cursor-pointer max-w-full ${
                         active
                           ? 'bg-[#EFF6FF] border-[#2563EB] text-[#2563EB] font-semibold'
                           : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#475569] hover:bg-white hover:border-[#CBD5E1] hover:text-[#0F172A]'
@@ -246,10 +246,10 @@ export function ServicesAndCalculator({
                       >
                         {active && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                       </span>
-                      <span>{addon.title}</span>
+                      <span className="truncate">{addon.title}</span>
 
                       {addon.basePrice ? (
-                        <div className="flex items-center gap-1.5 tabular-nums">
+                        <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
                           <span className="line-through text-slate-400 text-xs">
                             {formatRub(addon.basePrice)}
                           </span>

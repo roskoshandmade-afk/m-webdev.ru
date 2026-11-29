@@ -26,16 +26,60 @@ type ActionFeedback = {
   detail: string;
 } | null;
 
+interface BriefDraft {
+  name: string;
+  contact: string;
+  city: string;
+  comment: string;
+}
+
+const DRAFT_STORAGE_KEY = 'mweb_brief_draft_v1';
+
+function loadBriefDraft(): BriefDraft {
+  if (typeof window === 'undefined') {
+    return {name: '', contact: '', city: CRIMEA_CITIES[0], comment: ''};
+  }
+  try {
+    const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) {
+      return {name: '', contact: '', city: CRIMEA_CITIES[0], comment: ''};
+    }
+    const parsed = JSON.parse(raw) as Partial<BriefDraft>;
+    return {
+      name: typeof parsed.name === 'string' ? parsed.name : '',
+      contact: typeof parsed.contact === 'string' ? parsed.contact : '',
+      city: typeof parsed.city === 'string' && CRIMEA_CITIES.includes(parsed.city as any) ? parsed.city : CRIMEA_CITIES[0],
+      comment: typeof parsed.comment === 'string' ? parsed.comment : '',
+    };
+  } catch {
+    return {name: '', contact: '', city: CRIMEA_CITIES[0], comment: ''};
+  }
+}
+
+function saveBriefDraft(draft: BriefDraft): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+  } catch {
+    // Ignore quota or private mode errors
+  }
+}
+
 export function LeadCaptureSection({calcState, nameInputRef}: LeadCaptureSectionProps) {
-  const [name, setName] = useState('');
-  const [contact, setContact] = useState('');
-  const [city, setCity] = useState<string>(CRIMEA_CITIES[0]);
-  const [comment, setComment] = useState('');
+  const initialDraft = loadBriefDraft();
+  const [name, setName] = useState(initialDraft.name);
+  const [contact, setContact] = useState(initialDraft.contact);
+  const [city, setCity] = useState<string>(initialDraft.city);
+  const [comment, setComment] = useState(initialDraft.comment);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<ActionFeedback>(null);
   const [copiedChannel, setCopiedChannel] = useState<'max' | 'brief' | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    saveBriefDraft({name, contact, city, comment});
+  }, [name, contact, city, comment]);
 
   useEffect(() => {
     return () => {

@@ -29,7 +29,7 @@ export function Footer({onOpenPrivacy}: FooterProps) {
 
           <div className="space-y-1.5">
             <p className="text-sm font-bold text-[#0F172A] font-heading">
-              M_WEB — Михаил Веб-разработка · Онлайн по Крыму и РФ
+              M_WEB — Веб-разработка и приложения под ключ · Онлайн по Крыму и РФ
             </p>
             <p className="text-xs sm:text-sm text-[#475569] max-w-md leading-relaxed">
               Создание сайтов и веб-приложений без конструкторов ·{' '}
