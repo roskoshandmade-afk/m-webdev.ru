@@ -36,11 +36,11 @@ export function HeroSection({onRequestPrototype, onJumpToCalculator}: HeroSectio
               </div>
 
               <h1 className="font-heading text-3xl sm:text-[2.75rem] lg:text-[3.15rem] font-extrabold text-[#0F172A] leading-[1.08] tracking-[-0.03em] text-balance">
-                Разработка сайтов, веб-приложений, <span className="text-[#2563EB]">Telegram-ботов и SEO</span>
+                Создание сайтов, лендингов и продвижение бизнеса в Крыму <span className="text-[#2563EB]">под ключ за 1–3 дня</span>
               </h1>
 
               <p className="text-base sm:text-lg leading-relaxed text-[#475569] max-w-xl">
-                Профессиональная разработка сайтов, лид-квизов, веб-приложений и интеграция Telegram-ботов для бизнеса в Крыму и по всей России. Быстрый запуск без шаблонных конструкторов и лишних поездок — заявки поступают напрямую в Telegram и мессенджер MAX.
+                Профессиональная разработка сайтов, веб-приложений, Telegram-ботов и упаковка на Яндекс Картах / ВК без шаблонных конструкторов и VPN на РФ-серверах. Заявки напрямую в Telegram и MAX, бесплатный прототип первого экрана за 24 часа.
               </p>
             </div>
 
@@ -50,7 +50,7 @@ export function HeroSection({onRequestPrototype, onJumpToCalculator}: HeroSectio
                 onClick={onRequestPrototype}
                 className="inline-flex items-center justify-center gap-2.5 min-h-[52px] px-7 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] rounded-full transition-colors duration-150 whitespace-nowrap cursor-pointer shadow-[0_12px_26px_-10px_rgba(37,99,235,0.45)]"
               >
-                <span>Получить прототип за 24 ч</span>
+                <span>Получить прототип за 0 ₽</span>
                 <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               </button>
 
@@ -60,12 +60,12 @@ export function HeroSection({onRequestPrototype, onJumpToCalculator}: HeroSectio
                 className="inline-flex items-center justify-center gap-2 min-h-[52px] px-7 py-3.5 text-sm sm:text-base font-semibold text-[#0F172A] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-full transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Calculator className="w-4 h-4 shrink-0 text-[#475569]" aria-hidden="true" />
-                <span>Рассчитать стоимость</span>
+                <span>Рассчитать смету со скидкой</span>
               </button>
             </div>
           </div>
 
-          {/* Right Column: Clean Editorial Developer Photo Card (No Portfolio Cards on First Screen) */}
+          {/* Right Column: Clean Editorial Developer Photo Card */}
           <div className="lg:col-span-6">
             <figure className="bg-white rounded-2xl p-2 border border-[#E2E8F0] shadow-sm">
               <div className="relative overflow-hidden rounded-xl bg-[#F1F5F9]">
@@ -83,7 +83,7 @@ export function HeroSection({onRequestPrototype, onJumpToCalculator}: HeroSectio
           </div>
         </div>
 
-        {/* Compact 2x2 Mobile / 4-Column Desktop Metrics Bar at Bottom of Hero */}
+        {/* 2x2 on Mobile / 4-Column Desktop Metrics Bar */}
         <div className="mt-10 sm:mt-16 bg-[#E2E8F0] border border-[#E2E8F0] rounded-2xl grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden shadow-sm">
           {HERO_METRICS.map((metric) => (
             <div

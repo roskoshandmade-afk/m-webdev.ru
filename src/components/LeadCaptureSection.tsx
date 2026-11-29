@@ -125,6 +125,13 @@ export function LeadCaptureSection({calcState, nameInputRef}: LeadCaptureSection
 
   const handleTelegramClick = () => {
     setFieldError(null);
+    if (typeof window !== 'undefined') {
+      try {
+        (window as any).ym?.(114694435, 'reachGoal', 'tg_click');
+      } catch {
+        // Ignore tracking errors
+      }
+    }
     trackTelegramClick();
     sendSilentWebhook('telegram_direct');
     setFeedback({
@@ -136,6 +143,13 @@ export function LeadCaptureSection({calcState, nameInputRef}: LeadCaptureSection
 
   const handleMaxClick = () => {
     setFieldError(null);
+    if (typeof window !== 'undefined') {
+      try {
+        (window as any).ym?.(114694435, 'reachGoal', 'max_click');
+      } catch {
+        // Ignore tracking errors
+      }
+    }
     trackMaxClick();
     void copyTextRaw(standardBrief).then((copied) => {
       if (copied) {
@@ -231,6 +245,11 @@ export function LeadCaptureSection({calcState, nameInputRef}: LeadCaptureSection
                     </span>
                   )}
                 </p>
+                {estimate.totalSavings > 0 && (
+                  <p className="text-xs font-semibold text-emerald-700">
+                    Ваша экономия в пакете: {estimate.formattedSavings}
+                  </p>
+                )}
               </div>
               <div className="tabular-nums text-right shrink-0">
                 <div className="font-heading text-lg font-extrabold text-[#2563EB]">

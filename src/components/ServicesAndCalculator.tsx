@@ -46,7 +46,6 @@ export function ServicesAndCalculator({
   const [activeTab, setActiveTab] = useState<ServiceCategoryId>('sites');
 
   const estimate = calculateEstimate(calcState);
-  const visibleServices = SERVICE_CATALOG.filter((item) => item.category === activeTab);
 
   const isServiceSelected = (service: ServiceOption): boolean => {
     if (service.kind === 'primary') {
@@ -70,7 +69,7 @@ export function ServicesAndCalculator({
               Каталог услуг и онлайн-калькулятор стоимости
             </h2>
             <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
-              Прозрачный прайс на создание сайтов, квизов, ботов и веб-сервисов без скрытых доплат. Выберите услугу, настройте опции и сразу рассчитайте смету проекта.
+              Прозрачный прайс на создание сайтов, квизов, ботов и продвижение в Крыму без скрытых доплат. Выберите услугу, настройте пакетные опции и сразу рассчитайте смету проекта.
             </p>
           </div>
 
@@ -79,8 +78,8 @@ export function ServicesAndCalculator({
           </p>
         </div>
 
-        {/* 4 Clean Category Tabs in a Single-Row Scrollable Control Rail */}
-        <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden mb-8">
+        {/* 5 Clean Category Tabs in a Single-Row Scrollable Control Rail */}
+        <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden mb-8">
           <div
             role="tablist"
             aria-label="Категории услуг"
@@ -92,9 +91,11 @@ export function ServicesAndCalculator({
               return (
                 <button
                   key={tab.id}
+                  id={`tab-${tab.id}`}
                   type="button"
                   role="tab"
                   aria-selected={active}
+                  aria-controls={`tabpanel-${tab.id}`}
                   onClick={() => setActiveTab(tab.id)}
                   className={`min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-2 ${
                     active
@@ -120,76 +121,104 @@ export function ServicesAndCalculator({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left: Concise Service Cards + Quick Add-ons */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {visibleServices.map((service) => {
-                const selected = isServiceSelected(service);
+            {/* All 5 Category Tab Panels permanently rendered in DOM for 100% SEO indexability */}
+            <div className="space-y-6">
+              {SERVICE_TABS.map((tab) => {
+                const isCurrentTab = activeTab === tab.id;
+                const tabServices = SERVICE_CATALOG.filter((item) => item.category === tab.id);
+
                 return (
                   <div
-                    key={service.id}
-                    className={`rounded-2xl border p-5 flex flex-col justify-between gap-5 transition-[transform,border-color,box-shadow,background-color] duration-150 ${
-                      selected
-                        ? 'bg-white border-[#2563EB] ring-1 ring-[#2563EB]/20 shadow-[0_16px_32px_-20px_rgba(37,99,235,0.28)]'
-                        : 'floating-card border-[#E2E8F0] hover:border-[#CBD5E1] hover:-translate-y-0.5'
-                    }`}
+                    key={tab.id}
+                    id={`tabpanel-${tab.id}`}
+                    role="tabpanel"
+                    aria-labelledby={`tab-${tab.id}`}
+                    className={isCurrentTab ? 'grid grid-cols-1 sm:grid-cols-2 gap-4' : 'hidden'}
+                    aria-hidden={!isCurrentTab}
                   >
-                    <div className="space-y-2.5">
-                      <div className="text-xs font-medium text-[#475569] flex items-center gap-1.5 tabular-nums">
-                        <span>{service.turnaround}</span>
-                        {service.kind === 'addon' && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="text-[#0EA5E9] font-semibold">Доп. опция</span>
-                          </>
-                        )}
-                      </div>
+                    {tabServices.map((service) => {
+                      const selected = isServiceSelected(service);
+                      return (
+                        <div
+                          key={service.id}
+                          className={`rounded-2xl border p-5 flex flex-col justify-between gap-5 transition-[transform,border-color,box-shadow,background-color] duration-150 ${
+                            selected
+                              ? 'bg-white border-[#2563EB] ring-1 ring-[#2563EB]/20 shadow-[0_16px_32px_-20px_rgba(37,99,235,0.28)]'
+                              : 'floating-card border-[#E2E8F0] hover:border-[#CBD5E1] hover:-translate-y-0.5'
+                          }`}
+                        >
+                          <div className="space-y-2.5">
+                            <div className="text-xs font-medium text-[#475569] flex items-center gap-1.5 tabular-nums">
+                              <span>{service.turnaround}</span>
+                              {service.kind === 'addon' && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="text-[#0EA5E9] font-semibold">В пакете</span>
+                                </>
+                              )}
+                            </div>
 
-                      <h3 className="text-base font-bold text-[#0F172A] leading-snug">
-                        {service.title}
-                      </h3>
+                            <h3 className="text-base font-bold text-[#0F172A] leading-snug">
+                              {service.title}
+                            </h3>
 
-                      {service.subtitle && (
-                        <p className="text-xs text-[#475569] leading-relaxed">{service.subtitle}</p>
-                      )}
+                            {service.subtitle && (
+                              <p className="text-xs text-[#475569] leading-relaxed">
+                                {service.subtitle}
+                              </p>
+                            )}
 
-                      <div className="font-heading text-xl font-extrabold text-[#0F172A] tabular-nums tracking-[-0.02em]">
-                        {service.priceLabel}
-                      </div>
-                    </div>
+                            <div className="space-y-1">
+                              <div className="font-heading text-xl font-extrabold text-[#0F172A] tabular-nums tracking-[-0.02em]">
+                                {service.priceLabel}
+                              </div>
+                              {service.packagePriceLabel && (
+                                <div className="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/60 rounded-md px-2 py-0.5 inline-block">
+                                  {service.packagePriceLabel}
+                                </div>
+                              )}
+                            </div>
+                          </div>
 
-                    <button
-                      type="button"
-                      onClick={() => onSelectService(service)}
-                      aria-pressed={selected}
-                      className={`w-full min-h-[42px] px-4 py-2 rounded-full text-sm font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                        selected
-                          ? 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]'
-                          : 'bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0] hover:bg-white hover:border-[#2563EB] hover:text-[#2563EB]'
-                      }`}
-                    >
-                      {selected ? (
-                        <>
-                          <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
-                          <span>Выбрано</span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-                          <span>Выбрать</span>
-                        </>
-                      )}
-                    </button>
+                          <button
+                            type="button"
+                            onClick={() => onSelectService(service)}
+                            aria-pressed={selected}
+                            className={`w-full min-h-[42px] px-4 py-2 rounded-full text-sm font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                              selected
+                                ? 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]'
+                                : 'bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0] hover:bg-white hover:border-[#2563EB] hover:text-[#2563EB]'
+                            }`}
+                          >
+                            {selected ? (
+                              <>
+                                <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                <span>Выбрано</span>
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                <span>Выбрать</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 );
               })}
             </div>
 
-            {/* Compact Quick Add-ons Panel */}
+            {/* Compact Quick Add-ons Panel with Package Discounts */}
             <div className="floating-card rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 space-y-4">
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <h3 className="text-sm sm:text-base font-bold text-[#0F172A]">
-                  Дополнительные опции к проекту
+                  Пакетные опции к сайту (вместе дешевле)
                 </h3>
-                <span className="text-xs text-[#475569] shrink-0">Подключаются по желанию</span>
+                <span className="text-xs text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                  Экономия до 2 500 ₽
+                </span>
               </div>
 
               <div className="flex flex-wrap gap-2">
@@ -218,9 +247,26 @@ export function ServicesAndCalculator({
                         {active && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                       </span>
                       <span>{addon.title}</span>
-                      <span className="tabular-nums opacity-80">
-                        +{formatAddonPrice(addon.price, addon.isMonthly)}
-                      </span>
+
+                      {addon.basePrice ? (
+                        <div className="flex items-center gap-1.5 tabular-nums">
+                          <span className="line-through text-slate-400 text-xs">
+                            {formatRub(addon.basePrice)}
+                          </span>
+                          <span className="font-semibold text-[#0F172A]">
+                            +{formatRub(addon.price)}
+                          </span>
+                          {addon.savings && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 leading-none">
+                              -{formatRub(addon.savings)}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="tabular-nums opacity-80">
+                          +{formatAddonPrice(addon.price, addon.isMonthly)}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -252,8 +298,8 @@ export function ServicesAndCalculator({
               </button>
             </div>
 
-            {/* Clean Hairline-Separated Breakdown (No Nested Cards-Within-Cards) */}
-            <div className="divide-y divide-[#E2E8F0]">
+            {/* Clean Hairline-Separated Breakdown */}
+            <div className="divide-y divide-[#E2E8F0] space-y-4">
               <div className="pb-4 flex items-baseline justify-between gap-4">
                 <div className="space-y-0.5 min-w-0">
                   <p className="text-xs text-[#475569]">Основная услуга</p>
@@ -267,16 +313,28 @@ export function ServicesAndCalculator({
               </div>
 
               {estimate.addons.length > 0 ? (
-                <div className="py-4 space-y-2.5">
-                  <p className="text-xs text-[#475569]">Дополнительные опции</p>
+                <div className="pt-4 space-y-2.5">
+                  <p className="text-xs text-[#475569]">Выбранные опции</p>
                   <ul className="space-y-2">
                     {estimate.addons.map((addon) => (
                       <li
                         key={addon.id}
                         className="flex items-center justify-between gap-3 text-sm"
                       >
-                        <span className="text-[#0F172A] font-medium truncate">{addon.title}</span>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-[#0F172A] font-medium truncate">{addon.title}</span>
+                          {addon.savings && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 shrink-0">
+                              выгода {formatRub(addon.savings)}
+                            </span>
+                          )}
+                        </div>
                         <div className="flex items-center gap-2 shrink-0">
+                          {addon.basePrice && (
+                            <span className="text-xs line-through text-slate-400 tabular-nums">
+                              {formatRub(addon.basePrice)}
+                            </span>
+                          )}
                           <span className="font-semibold text-[#0F172A] tabular-nums">
                             +{formatAddonPrice(addon.price, addon.isMonthly)}
                           </span>
@@ -294,10 +352,25 @@ export function ServicesAndCalculator({
                   </ul>
                 </div>
               ) : (
-                <div className="py-4">
+                <div className="pt-4">
                   <p className="text-xs text-[#475569]">
                     Дополнительные опции не выбраны — можно добавить слева при необходимости.
                   </p>
+                </div>
+              )}
+
+              {/* Green Line for Package Savings */}
+              {estimate.totalSavings > 0 && (
+                <div className="pt-4">
+                  <div className="py-2.5 px-3.5 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-between text-xs sm:text-sm font-semibold text-emerald-900">
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+                      Ваша экономия в пакете:
+                    </span>
+                    <span className="font-bold text-emerald-700 tabular-nums text-sm sm:text-base">
+                      {estimate.formattedSavings}
+                    </span>
+                  </div>
                 </div>
               )}
 

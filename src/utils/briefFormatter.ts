@@ -37,9 +37,14 @@ export function loadCalculatorState(): CalculatorState {
         ? parsed.primaryServiceId
         : DEFAULT_CALCULATOR_STATE.primaryServiceId;
 
-    const addonIds = Array.isArray(parsed.addonIds)
+    let addonIds = Array.isArray(parsed.addonIds)
       ? Array.from(new Set(parsed.addonIds.filter((id): id is AddonId => validAddonIds.has(id))))
       : DEFAULT_CALCULATOR_STATE.addonIds;
+
+    // Mutually exclusive: keep only one of yandex-maps or geo-package
+    if (addonIds.includes('yandex-maps') && addonIds.includes('geo-package')) {
+      addonIds = addonIds.filter((id) => id !== 'geo-package');
+    }
 
     return {primaryServiceId, addonIds};
   } catch {
@@ -89,6 +94,7 @@ export function calculateEstimate(state: CalculatorState) {
 
   const addons = ADDON_OPTIONS.filter((item) => state.addonIds.includes(item.id));
   const addonsCost = addons.reduce((sum, item) => sum + item.price, 0);
+  const totalSavings = addons.reduce((sum, item) => sum + (item.savings ?? 0), 0);
   const extraDays = addons.reduce((sum, item) => sum + item.extraDays, 0);
   const totalCost = service.price + addonsCost;
 
@@ -105,6 +111,8 @@ export function calculateEstimate(state: CalculatorState) {
     service,
     addons,
     totalCost,
+    totalSavings,
+    formattedSavings: formatRub(totalSavings),
     formattedCost: formatRub(totalCost),
     turnaround,
   };
@@ -127,7 +135,11 @@ export function buildFormattedBrief(input: LeadBriefInput): string {
   const addonNames =
     estimate.addons.length > 0
       ? estimate.addons
-          .map((a) => `${a.title} (+${formatAddonPrice(a.price, a.isMonthly)})`)
+          .map((a) => {
+            const priceStr = formatAddonPrice(a.price, a.isMonthly);
+            const savingsStr = a.savings ? ` (выгода ${formatRub(a.savings)})` : '';
+            return `${a.title} (+${priceStr}${savingsStr})`;
+          })
           .join(', ')
       : 'Без доп. опций';
 
@@ -136,8 +148,13 @@ export function buildFormattedBrief(input: LeadBriefInput): string {
     '',
     `Услуга: ${estimate.service.title}`,
     `Доп. опции: ${addonNames}`,
-    `Ориентир по смете: ${estimate.formattedCost} (срок: ${estimate.turnaround})`,
   ];
+
+  if (estimate.totalSavings > 0) {
+    lines.push(`Ваша экономия в пакете: ${estimate.formattedSavings}`);
+  }
+
+  lines.push(`Ориентир по смете: ${estimate.formattedCost} (срок: ${estimate.turnaround})`);
 
   if (input.city.trim()) {
     lines.push(`Город: ${input.city.trim()}`);

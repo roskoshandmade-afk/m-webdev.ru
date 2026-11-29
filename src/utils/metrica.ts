@@ -6,9 +6,9 @@ const sessionStartTime = typeof window !== 'undefined' ? Date.now() : 0;
 let userInteractedCalc = false;
 
 export function trackTelegramClick(): void {
-  if (typeof window !== 'undefined' && typeof (window as any).ym === 'function') {
+  if (typeof window !== 'undefined') {
     try {
-      (window as any).ym(114694435, 'reachGoal', 'tg_click');
+      (window as any).ym?.(114694435, 'reachGoal', 'tg_click');
     } catch {
       // Ignore tracking errors
     }
@@ -16,9 +16,9 @@ export function trackTelegramClick(): void {
 }
 
 export function trackMaxClick(): void {
-  if (typeof window !== 'undefined' && typeof (window as any).ym === 'function') {
+  if (typeof window !== 'undefined') {
     try {
-      (window as any).ym(114694435, 'reachGoal', 'max_click');
+      (window as any).ym?.(114694435, 'reachGoal', 'max_click');
     } catch {
       // Ignore tracking errors
     }
@@ -30,13 +30,11 @@ export function checkAndTriggerCalcActive(): void {
   if (typeof window !== 'undefined') {
     const elapsed = (Date.now() - sessionStartTime) / 1000;
     if (elapsed >= 25) {
-      if (typeof (window as any).ym === 'function') {
-        try {
-          (window as any).ym(114694435, 'reachGoal', 'calc_active');
-          calcActiveFired = true;
-        } catch {
-          // Ignore tracking errors
-        }
+      try {
+        (window as any).ym?.(114694435, 'reachGoal', 'calc_active');
+        calcActiveFired = true;
+      } catch {
+        // Ignore tracking errors
       }
     }
   }

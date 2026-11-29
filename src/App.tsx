@@ -1,10 +1,15 @@
 import {useEffect, useRef, useState} from 'react';
+import {CasesSection} from './components/CasesSection';
+import {CrimeaAndFaqSection} from './components/CrimeaAndFaqSection';
 import {Footer} from './components/Footer';
 import {Header} from './components/Header';
 import {HeroSection} from './components/HeroSection';
 import {LeadCaptureSection} from './components/LeadCaptureSection';
+import {PrivacyModal} from './components/PrivacyModal';
 import {ProcessAndProof} from './components/ProcessAndProof';
+import {ServiceComparisonSection} from './components/ServiceComparisonSection';
 import {ServicesAndCalculator} from './components/ServicesAndCalculator';
+import {WhyMWebSection} from './components/WhyMWebSection';
 import type {AddonId, ServiceOption} from './data/studioData';
 import {
   DEFAULT_CALCULATOR_STATE,
@@ -16,6 +21,7 @@ import {trackCalcInteraction} from './utils/metrica';
 
 export default function App() {
   const [calcState, setCalcState] = useState<CalculatorState>(() => loadCalculatorState());
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const contactInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -32,6 +38,15 @@ export default function App() {
         contactInputRef.current?.focus({preventScroll: true});
       }, 450);
     }
+  };
+
+  const handleSelectPrimaryAndScroll = (primaryId: string) => {
+    trackCalcInteraction();
+    setCalcState((prev) => ({
+      ...prev,
+      primaryServiceId: primaryId,
+    }));
+    scrollToSection('calculator');
   };
 
   const handleSelectService = (service: ServiceOption) => {
@@ -53,9 +68,17 @@ export default function App() {
       }
 
       const exists = prev.addonIds.includes(service.addonId);
-      const nextAddons = exists
+      let nextAddons = exists
         ? prev.addonIds.filter((id) => id !== service.addonId)
         : [...prev.addonIds, service.addonId];
+
+      if (!exists) {
+        if (service.addonId === 'yandex-maps') {
+          nextAddons = nextAddons.filter((id) => id !== 'geo-package');
+        } else if (service.addonId === 'geo-package') {
+          nextAddons = nextAddons.filter((id) => id !== 'yandex-maps');
+        }
+      }
 
       return {
         ...prev,
@@ -68,9 +91,18 @@ export default function App() {
     trackCalcInteraction();
     setCalcState((prev) => {
       const exists = prev.addonIds.includes(addonId);
-      const nextAddons = exists
+      let nextAddons = exists
         ? prev.addonIds.filter((id) => id !== addonId)
         : [...prev.addonIds, addonId];
+
+      if (!exists) {
+        if (addonId === 'yandex-maps') {
+          nextAddons = nextAddons.filter((id) => id !== 'geo-package');
+        } else if (addonId === 'geo-package') {
+          nextAddons = nextAddons.filter((id) => id !== 'yandex-maps');
+        }
+      }
+
       return {
         ...prev,
         addonIds: nextAddons,
@@ -92,6 +124,12 @@ export default function App() {
           onJumpToCalculator={() => scrollToSection('calculator')}
         />
 
+        <WhyMWebSection />
+
+        <ServiceComparisonSection
+          onSelectServiceAndScroll={handleSelectPrimaryAndScroll}
+        />
+
         <ServicesAndCalculator
           calcState={calcState}
           onSelectService={handleSelectService}
@@ -100,12 +138,18 @@ export default function App() {
           onProceedToLead={() => scrollToSection('lead-form', true)}
         />
 
+        <CasesSection onWantSimilar={() => scrollToSection('lead-form', true)} />
+
         <ProcessAndProof />
+
+        <CrimeaAndFaqSection />
 
         <LeadCaptureSection calcState={calcState} nameInputRef={contactInputRef} />
       </main>
 
-      <Footer />
+      <Footer onOpenPrivacy={() => setPrivacyOpen(true)} />
+
+      <PrivacyModal isOpen={privacyOpen} onClose={() => setPrivacyOpen(false)} />
     </div>
   );
 }

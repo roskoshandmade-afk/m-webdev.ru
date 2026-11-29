@@ -6,7 +6,11 @@ import {
 import {trackMaxClick, trackTelegramClick} from '../utils/metrica';
 import {MWebLogo} from './MWebLogo';
 
-export function Footer() {
+interface FooterProps {
+  onOpenPrivacy: () => void;
+}
+
+export function Footer({onOpenPrivacy}: FooterProps) {
   const safeMaxHref =
     getSafeHttpsUrl(MAX_PROFILE_URL) ??
     'https://max.ru/u/f9LHodD0cOI0Lot98NYptOQhSk7YF0raqppODtBQRVk-kXF2B4txMgE0xl0';
@@ -25,10 +29,10 @@ export function Footer() {
 
           <div className="space-y-1.5">
             <p className="text-sm font-bold text-[#0F172A] font-heading">
-              Веб-дизайн и разработка под ключ в Крыму
+              M_WEB — Михаил Веб-разработка · Онлайн по Крыму и РФ
             </p>
             <p className="text-xs sm:text-sm text-[#475569] max-w-md leading-relaxed">
-              Работаем 100% онлайн по всему Крыму и РФ ·{' '}
+              Создание сайтов и веб-приложений без конструкторов ·{' '}
               <a
                 href={TELEGRAM_PROFILE_URL}
                 target="_blank"
@@ -69,11 +73,24 @@ export function Footer() {
             Калькулятор
           </a>
           <a
-            href="#process"
+            href="#cases"
             className="hover:text-[#0F172A] underline-offset-4 hover:underline decoration-[#2563EB] decoration-2 transition-colors whitespace-nowrap shrink-0"
           >
-            Как работаем
+            Кейсы
           </a>
+          <a
+            href="#faq"
+            className="hover:text-[#0F172A] underline-offset-4 hover:underline decoration-[#2563EB] decoration-2 transition-colors whitespace-nowrap shrink-0"
+          >
+            FAQ
+          </a>
+          <button
+            type="button"
+            onClick={onOpenPrivacy}
+            className="hover:text-[#0F172A] underline-offset-4 hover:underline decoration-[#2563EB] decoration-2 transition-colors whitespace-nowrap shrink-0 bg-transparent border-none cursor-pointer text-sm font-medium text-[#475569]"
+          >
+            Политика конфиденциальности
+          </button>
         </nav>
       </div>
     </footer>
