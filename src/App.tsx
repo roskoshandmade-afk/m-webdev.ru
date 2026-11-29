@@ -12,6 +12,7 @@ import {
   saveCalculatorState,
   type CalculatorState,
 } from './utils/briefFormatter';
+import {trackCalcInteraction} from './utils/metrica';
 
 export default function App() {
   const [calcState, setCalcState] = useState<CalculatorState>(() => loadCalculatorState());
@@ -34,6 +35,7 @@ export default function App() {
   };
 
   const handleSelectService = (service: ServiceOption) => {
+    trackCalcInteraction();
     setCalcState((prev) => {
       if (service.kind === 'primary') {
         const nextAddons =
@@ -63,6 +65,7 @@ export default function App() {
   };
 
   const handleToggleAddon = (addonId: AddonId) => {
+    trackCalcInteraction();
     setCalcState((prev) => {
       const exists = prev.addonIds.includes(addonId);
       const nextAddons = exists
