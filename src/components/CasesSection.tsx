@@ -60,7 +60,7 @@ export function CasesSection({onSelectCase}: CasesSectionProps) {
             Примеры работ и реализованные кейсы
           </h2>
           <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
-            Реальные сайты и веб-приложения для бизнеса с быстрой загрузкой в Крыму, настроенной аналитикой и стабильным потоком заявок.
+            Реальные сайты и веб-приложения для бизнеса с быстрой загрузкой по всей РФ и в Крыму без VPN, настроенной аналитикой и стабильным потоком заявок.
           </p>
         </div>
 
@@ -73,17 +73,9 @@ export function CasesSection({onSelectCase}: CasesSectionProps) {
                 className="floating-card rounded-2xl border border-[#E2E8F0] bg-white p-6 flex flex-col justify-between gap-6"
               >
                 <div className="space-y-4">
-                  {/* Icon Badge & Image Preview Slot */}
-                  <div className="relative h-28 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] overflow-hidden flex items-center justify-center">
-                    <img
-                      src={item.imageSlot}
-                      alt={item.title}
-                      onError={(e) => {
-                        (e.currentTarget as HTMLElement).style.display = 'none';
-                      }}
-                      className="absolute inset-0 w-full h-full object-cover opacity-90 hover:scale-105 transition-transform duration-300"
-                    />
-                    <div className={`relative z-10 w-12 h-12 rounded-xl border flex items-center justify-center shadow-sm ${item.badgeColor} bg-white/90 backdrop-blur-sm`}>
+                  {/* Icon Badge Preview Slot */}
+                  <div className="relative h-28 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] overflow-hidden flex items-center justify-center arch-grid">
+                    <div className={`relative z-10 w-12 h-12 rounded-xl border flex items-center justify-center shadow-sm ${item.badgeColor} bg-white/95`}>
                       <Icon className="w-6 h-6" aria-hidden="true" />
                     </div>
                   </div>

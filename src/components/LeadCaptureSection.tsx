@@ -1,16 +1,18 @@
 import {useEffect, useRef, useState, type FormEvent, type RefObject} from 'react';
-import {AlertCircle, Check, CheckCircle2, Copy, ExternalLink, Send} from 'lucide-react';
+import {AlertCircle, Check, CheckCircle2, Copy, ExternalLink, RotateCcw, Send} from 'lucide-react';
 import {
   getSafeHttpsUrl,
   getSafeWebhookUrl,
   MAX_PROFILE_URL,
   TELEGRAM_USERNAME,
 } from '../config/leadConfig';
-import {CRIMEA_CITIES} from '../data/studioData';
 import {
   buildFormattedBrief,
   buildTelegramDirectHref,
   calculateEstimate,
+  copyTextToClipboard,
+  isChatbotService,
+  type BriefDraft,
   type CalculatorState,
 } from '../utils/briefFormatter';
 import {trackMaxClick, trackTelegramClick} from '../utils/metrica';
@@ -18,6 +20,9 @@ import {PalmShadows} from './PalmShadows';
 
 interface LeadCaptureSectionProps {
   calcState: CalculatorState;
+  briefDraft: BriefDraft;
+  onChangeBriefDraft: (updater: (prev: BriefDraft) => BriefDraft) => void;
+  onResetBriefDraft: () => void;
   nameInputRef: RefObject<HTMLInputElement | null>;
 }
 
@@ -26,60 +31,27 @@ type ActionFeedback = {
   detail: string;
 } | null;
 
-interface BriefDraft {
-  name: string;
-  contact: string;
-  city: string;
-  comment: string;
-}
+const REGION_SUGGESTIONS = [
+  'Крым (Симферополь / Севастополь / Ялта)',
+  'Москва',
+  'Санкт-Петербург',
+  'Краснодарский край',
+  'Онлайн по всей РФ',
+] as const;
 
-const DRAFT_STORAGE_KEY = 'mweb_brief_draft_v1';
-
-function loadBriefDraft(): BriefDraft {
-  if (typeof window === 'undefined') {
-    return {name: '', contact: '', city: CRIMEA_CITIES[0], comment: ''};
-  }
-  try {
-    const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
-    if (!raw) {
-      return {name: '', contact: '', city: CRIMEA_CITIES[0], comment: ''};
-    }
-    const parsed = JSON.parse(raw) as Partial<BriefDraft>;
-    return {
-      name: typeof parsed.name === 'string' ? parsed.name : '',
-      contact: typeof parsed.contact === 'string' ? parsed.contact : '',
-      city: typeof parsed.city === 'string' && CRIMEA_CITIES.includes(parsed.city as any) ? parsed.city : CRIMEA_CITIES[0],
-      comment: typeof parsed.comment === 'string' ? parsed.comment : '',
-    };
-  } catch {
-    return {name: '', contact: '', city: CRIMEA_CITIES[0], comment: ''};
-  }
-}
-
-function saveBriefDraft(draft: BriefDraft): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
-  } catch {
-    // Ignore quota or private mode errors
-  }
-}
-
-export function LeadCaptureSection({calcState, nameInputRef}: LeadCaptureSectionProps) {
-  const initialDraft = loadBriefDraft();
-  const [name, setName] = useState(initialDraft.name);
-  const [contact, setContact] = useState(initialDraft.contact);
-  const [city, setCity] = useState<string>(initialDraft.city);
-  const [comment, setComment] = useState(initialDraft.comment);
+export function LeadCaptureSection({
+  calcState,
+  briefDraft,
+  onChangeBriefDraft,
+  onResetBriefDraft,
+  nameInputRef,
+}: LeadCaptureSectionProps) {
+  const {name, contact, city, comment} = briefDraft;
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<ActionFeedback>(null);
   const [copiedChannel, setCopiedChannel] = useState<'max' | 'brief' | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    saveBriefDraft({name, contact, city, comment});
-  }, [name, contact, city, comment]);
 
   useEffect(() => {
     return () => {
@@ -100,6 +72,7 @@ export function LeadCaptureSection({calcState, nameInputRef}: LeadCaptureSection
   };
 
   const estimate = calculateEstimate(calcState);
+  const isBotSelected = isChatbotService(estimate.service.id);
 
   const standardBrief = buildFormattedBrief({
     name,
@@ -125,7 +98,7 @@ export function LeadCaptureSection({calcState, nameInputRef}: LeadCaptureSection
         source: actionSource,
         name: name.trim(),
         contact: contact.trim(),
-        city,
+        city: city.trim(),
         serviceTitle: estimate.service.title,
         addons: estimate.addons.map((a) => a.title),
         estimatedCost: estimate.formattedCost,
@@ -148,35 +121,9 @@ export function LeadCaptureSection({calcState, nameInputRef}: LeadCaptureSection
     }
   };
 
-  const copyTextRaw = async (text: string): Promise<boolean> => {
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text);
-      } else {
-        const textarea = document.createElement('textarea');
-        textarea.value = text;
-        textarea.className = 'fixed opacity-0 pointer-events-none';
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
-      }
-      return true;
-    } catch {
-      return false;
-    }
-  };
-
-  const handleTelegramClick = () => {
+  const handleTelegramClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
     setFieldError(null);
-    if (typeof window !== 'undefined') {
-      try {
-        (window as any).ym?.(114694435, 'reachGoal', 'tg_click');
-      } catch {
-        // Ignore tracking errors
-      }
-    }
-    trackTelegramClick();
+    trackTelegramClick(event);
     sendSilentWebhook('telegram_direct');
     setFeedback({
       title: 'Открываем диалог в Telegram',
@@ -185,17 +132,10 @@ export function LeadCaptureSection({calcState, nameInputRef}: LeadCaptureSection
     });
   };
 
-  const handleMaxClick = () => {
+  const handleMaxClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
     setFieldError(null);
-    if (typeof window !== 'undefined') {
-      try {
-        (window as any).ym?.(114694435, 'reachGoal', 'max_click');
-      } catch {
-        // Ignore tracking errors
-      }
-    }
-    trackMaxClick();
-    void copyTextRaw(standardBrief).then((copied) => {
+    trackMaxClick(event);
+    void copyTextToClipboard(standardBrief).then((copied) => {
       if (copied) {
         setCopiedChannel('max');
         showToast('Бриф скопирован — вставьте его в чат MAX');
@@ -216,7 +156,7 @@ export function LeadCaptureSection({calcState, nameInputRef}: LeadCaptureSection
 
   const handleCopyStandardBrief = async () => {
     setFieldError(null);
-    const copied = await copyTextRaw(standardBrief);
+    const copied = await copyTextToClipboard(standardBrief);
     if (copied) {
       setCopiedChannel('brief');
       showToast('Полный бриф скопирован в буфер обмена');
@@ -226,6 +166,12 @@ export function LeadCaptureSection({calcState, nameInputRef}: LeadCaptureSection
     } else {
       setFieldError('Не удалось автоматически скопировать — выделите текст брифа вручную.');
     }
+  };
+
+  const handleClearFields = () => {
+    setFieldError(null);
+    setFeedback(null);
+    onResetBriefDraft();
   };
 
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -245,7 +191,7 @@ export function LeadCaptureSection({calcState, nameInputRef}: LeadCaptureSection
       const isHandle = /^@?[a-zA-Z0-9_]{4,32}$/.test(trimmedContact);
       if (digitsOnly.length < 10 && !isHandle) {
         setFieldError(
-          'Укажите корректный номер телефона (+7 978 ...) или ник в Telegram / MAX (@username).',
+          'Укажите корректный номер телефона (+7 ...) или ник в Telegram / MAX (@username).',
         );
         return;
       }
@@ -254,18 +200,26 @@ export function LeadCaptureSection({calcState, nameInputRef}: LeadCaptureSection
     void handleCopyStandardBrief();
   };
 
+  const hasDraftInput = Boolean(name.trim() || contact.trim() || city.trim() || comment.trim());
+
   return (
-    <section id="lead-form" className="relative overflow-hidden py-16 sm:py-24 bg-transparent">
+    <section
+      id="lead-form"
+      className="relative overflow-hidden py-16 sm:py-24 bg-transparent scroll-mt-20"
+    >
+      <span id="brief" className="sr-only" aria-hidden="true" />
       <PalmShadows variant="contact" />
 
       <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="space-y-2.5 max-w-2xl mb-10 sm:mb-12">
           <p className="text-sm font-semibold text-[#2563EB]">03. Связь и бесплатный прототип</p>
           <h2 className="text-2xl sm:text-4xl font-extrabold tracking-[-0.025em] text-[#0F172A] text-balance">
-            Обсудить проект и заказать бесплатный прототип
+            {isBotSelected
+              ? 'Обсудить чат-бот и получить сценарий работы'
+              : 'Обсудить проект и заказать бесплатный прототип'}
           </h2>
           <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
-            Ваши параметры и предварительная смета уже сформированы в бриф. Отправьте заявку в один клик в Telegram или мессенджер MAX.
+            Ваши параметры и предварительная смета уже сформированы в бриф. Отправьте заявку в один клик в Telegram или мессенджер MAX — работаем онлайн по всей РФ и Крыму без VPN.
           </p>
         </div>
 
@@ -306,20 +260,22 @@ export function LeadCaptureSection({calcState, nameInputRef}: LeadCaptureSection
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div className="space-y-2">
                 <label htmlFor="lead-city" className="block text-sm font-semibold text-[#0F172A]">
-                  Город в Крыму
+                  Город / регион РФ <span className="text-slate-400 font-normal">(необязательно)</span>
                 </label>
-                <select
+                <input
                   id="lead-city"
+                  type="text"
+                  list="rf-regions-list"
                   value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#0F172A] focus:bg-white focus:border-[#2563EB] transition-colors"
-                >
-                  {CRIMEA_CITIES.map((cityOption) => (
-                    <option key={cityOption} value={cityOption}>
-                      {cityOption}
-                    </option>
+                  onChange={(e) => onChangeBriefDraft((prev) => ({...prev, city: e.target.value}))}
+                  placeholder="Например, Симферополь, Москва или Краснодар"
+                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:border-[#2563EB] transition-colors"
+                />
+                <datalist id="rf-regions-list">
+                  {REGION_SUGGESTIONS.map((region) => (
+                    <option key={region} value={region} />
                   ))}
-                </select>
+                </datalist>
               </div>
 
               <div className="space-y-2">
@@ -333,10 +289,10 @@ export function LeadCaptureSection({calcState, nameInputRef}: LeadCaptureSection
                   autoComplete="tel"
                   value={contact}
                   onChange={(e) => {
-                    setContact(e.target.value);
+                    onChangeBriefDraft((prev) => ({...prev, contact: e.target.value}));
                     if (fieldError) setFieldError(null);
                   }}
-                  placeholder="+7 (978) 000-00-00 или @nik"
+                  placeholder="+7 (900) 000-00-00 или @nik"
                   className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:border-[#2563EB] transition-colors"
                 />
               </div>
@@ -353,7 +309,7 @@ export function LeadCaptureSection({calcState, nameInputRef}: LeadCaptureSection
                   autoComplete="name"
                   value={name}
                   onChange={(e) => {
-                    setName(e.target.value);
+                    onChangeBriefDraft((prev) => ({...prev, name: e.target.value}));
                     if (fieldError) setFieldError(null);
                   }}
                   placeholder="Например, Алексей"
@@ -369,12 +325,25 @@ export function LeadCaptureSection({calcState, nameInputRef}: LeadCaptureSection
                   id="lead-comment"
                   type="text"
                   value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  placeholder="Например, гостевой дом или автосервис"
+                  onChange={(e) => onChangeBriefDraft((prev) => ({...prev, comment: e.target.value}))}
+                  placeholder="Например, автосервис, ремонт или онлайн-школа"
                   className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:border-[#2563EB] transition-colors"
                 />
               </div>
             </div>
+
+            {hasDraftInput && (
+              <div className="flex justify-end -mt-2">
+                <button
+                  type="button"
+                  onClick={handleClearFields}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Очистить черновик</span>
+                </button>
+              </div>
+            )}
 
             {fieldError && (
               <div
@@ -443,7 +412,7 @@ export function LeadCaptureSection({calcState, nameInputRef}: LeadCaptureSection
                 Предпросмотр брифа
               </h3>
               <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
-                Сообщение обновляется автоматически при выборе услуг и заполнении полей.
+                Сообщение обновляется автоматически при выборе услуги (сайта или чат-бота) и сохраняется в браузере.
               </p>
             </div>
 

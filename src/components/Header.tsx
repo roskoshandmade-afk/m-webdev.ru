@@ -8,7 +8,9 @@ interface HeaderProps {
 
 const NAV_LINKS = [
   {href: '#services', label: 'Услуги'},
+  {href: '#bots', label: 'Чат-боты'},
   {href: '#calculator', label: 'Калькулятор'},
+  {href: '#cases', label: 'Кейсы'},
   {href: '#process', label: 'Как работаем'},
 ];
 

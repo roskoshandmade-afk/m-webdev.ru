@@ -55,7 +55,7 @@ export function ProposalModal({
   const [clientName, setClientName] = useState('Алексей / Заказчик');
   const [clientCity, setClientCity] = useState('Симферополь');
   const [clientContact, setClientContact] = useState('+7 (978) 000-00-00');
-  const [clientTask, setClientTask] = useState('Разработка сайта и запуск под ключ в Крыму');
+  const [clientTask, setClientTask] = useState('Разработка сайта / чат-бота и запуск под ключ онлайн по РФ');
 
   // Contract states
   const [contractInfo, setContractInfo] = useState<ContractPartyInfo>(() => loadContractPartyInfo());
@@ -86,7 +86,7 @@ export function ProposalModal({
 
   // Proposal plain text
   const proposalText = [
-    'КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ — M_WEB (Крым)',
+    'КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ — M_WEB (онлайн по РФ и Крыму)',
     `Дата: ${new Date().toLocaleDateString('ru-RU')}`,
     `Заказчик: ${clientName} (${clientCity})`,
     '',

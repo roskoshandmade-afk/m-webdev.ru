@@ -1,13 +1,42 @@
 import {PROCESS_STEPS} from '../data/studioData';
+import type {CopyMode} from '../utils/copyMode';
 import {PalmShadows} from './PalmShadows';
 
-const STEP_META = ['15 минут · без брифов на 5 страниц', '24 часа · 0 ₽ до старта', '1–3 дня · РФ-хостинг и доступы'] as const;
+interface ProcessAndProofProps {
+  copyMode: CopyMode;
+}
 
-export function ProcessAndProof() {
+const STEP_META = [
+  '15 минут · без брифов на 5 страниц',
+  '24 часа · 0 ₽ до старта',
+  '1–3 дня · без VPN и со всеми доступами',
+] as const;
+
+const HUMAN_PROCESS_STEPS = [
+  {
+    number: '01.',
+    title: 'Коротко обсуждаем задачу',
+    description: 'Списываемся в Telegram или MAX за 15 минут — без сложных анкет и лишних созвонов, из любого города РФ.',
+  },
+  {
+    number: '02.',
+    title: 'Показываем первый экран за 0 ₽',
+    description: 'За 24 часа делаем наглядный пример главной страницы или сценарий чат-бота до предоплаты.',
+  },
+  {
+    number: '03.',
+    title: 'Запускаем и передаём ключи за 1–3 дня',
+    description: 'Подключаем заявки в мессенджеры, размещаем без ежемесячных трат за конструкторы и отдаём все пароли вам.',
+  },
+] as const;
+
+export function ProcessAndProof({copyMode}: ProcessAndProofProps) {
+  const steps = copyMode === 'human' ? HUMAN_PROCESS_STEPS : PROCESS_STEPS;
+
   return (
     <section
       id="process"
-      className="relative overflow-hidden py-16 sm:py-24 bg-transparent border-b border-[#E2E8F0]"
+      className="relative overflow-hidden py-16 sm:py-24 bg-transparent border-b border-[#E2E8F0] scroll-mt-20"
     >
       <PalmShadows variant="process" />
 
@@ -21,13 +50,13 @@ export function ProcessAndProof() {
           </div>
 
           <p className="text-xs sm:text-sm text-[#475569] whitespace-nowrap shrink-0">
-            Формат: 100% онлайн — без лишних поездок
+            Формат: 100% онлайн по всей РФ и Крыму
           </p>
         </div>
 
         {/* Unified 3-Column Architectural Process Rail matching Hero Metrics Bar */}
         <div className="floating-card rounded-2xl border border-[#E2E8F0] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E2E8F0] overflow-hidden">
-          {PROCESS_STEPS.map((step, index) => (
+          {steps.map((step, index) => (
             <div
               key={step.number}
               className="p-7 sm:p-8 flex flex-col justify-between gap-6 bg-white"

@@ -1,17 +1,35 @@
 import {
   ADDON_OPTIONS,
   SERVICE_CATALOG,
+  SERVICE_TABS,
   type AddonId,
+  type ServiceCategoryId,
   type ServiceOption,
 } from '../data/studioData';
 
 export const CALCULATOR_STORAGE_KEY = 'm_web_calculator_v1';
+export const DRAFT_STORAGE_KEY = 'mweb_brief_draft_v1';
+export const ACTIVE_TAB_STORAGE_KEY = 'm_web_active_tab_v1';
 
 export interface CalculatorState {
   primaryServiceId: string;
   addonIds: AddonId[];
   isPriceFrom?: boolean;
 }
+
+export interface BriefDraft {
+  name: string;
+  contact: string;
+  city: string;
+  comment: string;
+}
+
+export const DEFAULT_BRIEF_DRAFT: BriefDraft = {
+  name: '',
+  contact: '',
+  city: '',
+  comment: '',
+};
 
 export const DEFAULT_CALCULATOR_STATE: CalculatorState = {
   primaryServiceId: 'srv-landing',
@@ -20,6 +38,65 @@ export const DEFAULT_CALCULATOR_STATE: CalculatorState = {
 };
 
 const PRIMARY_SERVICES = SERVICE_CATALOG.filter((item) => item.kind === 'primary');
+const VALID_TAB_IDS = new Set<ServiceCategoryId>(SERVICE_TABS.map((t) => t.id));
+
+export function isChatbotService(serviceId: string): boolean {
+  return serviceId === 'srv-tgbot' || serviceId === 'srv-maxbot' || serviceId === 'srv-avitobot';
+}
+
+export function loadActiveTab(): ServiceCategoryId {
+  if (typeof window === 'undefined') {
+    return 'sites';
+  }
+  try {
+    const raw = window.localStorage.getItem(ACTIVE_TAB_STORAGE_KEY) as ServiceCategoryId | null;
+    if (raw && VALID_TAB_IDS.has(raw)) {
+      return raw;
+    }
+    return 'sites';
+  } catch {
+    return 'sites';
+  }
+}
+
+export function saveActiveTab(tab: ServiceCategoryId): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, tab);
+  } catch {
+    // ignore
+  }
+}
+
+export function loadBriefDraft(): BriefDraft {
+  if (typeof window === 'undefined') {
+    return DEFAULT_BRIEF_DRAFT;
+  }
+  try {
+    const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) {
+      return DEFAULT_BRIEF_DRAFT;
+    }
+    const parsed = JSON.parse(raw) as Partial<BriefDraft>;
+    return {
+      name: typeof parsed.name === 'string' ? parsed.name : '',
+      contact: typeof parsed.contact === 'string' ? parsed.contact : '',
+      city: typeof parsed.city === 'string' ? parsed.city : '',
+      comment: typeof parsed.comment === 'string' ? parsed.comment : '',
+    };
+  } catch {
+    return DEFAULT_BRIEF_DRAFT;
+  }
+}
+
+export function saveBriefDraft(draft: BriefDraft): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+  } catch {
+    // Ignore quota or private mode errors
+  }
+}
 
 export function loadCalculatorState(): CalculatorState {
   if (typeof window === 'undefined') {
@@ -46,6 +123,13 @@ export function loadCalculatorState(): CalculatorState {
     // Mutually exclusive: keep only one of yandex-maps or geo-package
     if (addonIds.includes('yandex-maps') && addonIds.includes('geo-package')) {
       addonIds = addonIds.filter((id) => id !== 'geo-package');
+    }
+
+    // Avoid duplicate bot add-on when bot is already selected as standalone primary service
+    if (primaryServiceId === 'srv-maxbot') {
+      addonIds = addonIds.filter((id) => id !== 'max-bot');
+    } else if (primaryServiceId === 'srv-avitobot') {
+      addonIds = addonIds.filter((id) => id !== 'avito-bot');
     }
 
     const isPriceFrom = Boolean(parsed.isPriceFrom);
@@ -96,7 +180,13 @@ export function calculateEstimate(state: CalculatorState) {
     PRIMARY_SERVICES[2] ??
     SERVICE_CATALOG[0];
 
-  const addons = ADDON_OPTIONS.filter((item) => state.addonIds.includes(item.id));
+  const addons = ADDON_OPTIONS.filter((item) => {
+    if (!state.addonIds.includes(item.id)) return false;
+    if (service.id === 'srv-maxbot' && item.id === 'max-bot') return false;
+    if (service.id === 'srv-avitobot' && item.id === 'avito-bot') return false;
+    return true;
+  });
+
   const addonsCost = addons.reduce((sum, item) => sum + item.price, 0);
   const totalSavings = addons.reduce((sum, item) => sum + (item.savings ?? 0), 0);
   const extraDays = addons.reduce((sum, item) => sum + item.extraDays, 0);
@@ -149,9 +239,15 @@ export function buildFormattedBrief(input: LeadBriefInput): string {
           .join(', ')
       : 'Без доп. опций';
 
+  const isBot = isChatbotService(estimate.service.id);
+  const headerLine = isBot
+    ? 'Заявка на разработку чат-бота — M_WEB (онлайн по РФ и Крыму)'
+    : 'Заявка на сайт и бесплатный прототип — M_WEB (онлайн по РФ и Крыму)';
+
   const lines: string[] = [
-    'Заявка на бесплатный прототип первого экрана — M_WEB (Крым)',
+    headerLine,
     '',
+    `Направление: ${isBot ? 'Чат-бот / автоответчик' : 'Сайт / веб-проект'}`,
     `Услуга: ${estimate.service.title}`,
     `Доп. опции: ${addonNames}`,
   ];
@@ -163,7 +259,7 @@ export function buildFormattedBrief(input: LeadBriefInput): string {
   lines.push(`Ориентир по смете: ${estimate.formattedCost} (срок: ${estimate.turnaround})`);
 
   if (input.city.trim()) {
-    lines.push(`Город: ${input.city.trim()}`);
+    lines.push(`Город / регион: ${input.city.trim()}`);
   }
   if (input.name.trim()) {
     lines.push(`Имя: ${input.name.trim()}`);
@@ -185,4 +281,23 @@ export function buildTelegramDirectHref(username: string, briefText?: string): s
     return baseUrl;
   }
   return `${baseUrl}?text=${encodeURIComponent(briefText)}`;
+}
+
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.className = 'fixed opacity-0 pointer-events-none';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }

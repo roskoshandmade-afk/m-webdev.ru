@@ -1,52 +1,38 @@
 /**
- * Yandex.Metrika goal tracking helper for M_WEB (counter ID: 114694435)
+ * Yandex.Metrika goal tracking helper for M_WEB (counter ID: 114694435).
+ * Goals (tg_click, max_click) fire strictly on trusted real user clicks on messenger buttons.
  */
-let calcActiveFired = false;
-const sessionStartTime = typeof window !== 'undefined' ? Date.now() : 0;
-let userInteractedCalc = false;
 
-export function trackTelegramClick(): void {
-  if (typeof window !== 'undefined') {
-    try {
-      (window as any).ym?.(114694435, 'reachGoal', 'tg_click');
-    } catch {
-      // Ignore tracking errors
-    }
+type TrustedClickLike = {
+  isTrusted?: boolean;
+  nativeEvent?: {isTrusted?: boolean};
+};
+
+function isRealUserClick(event?: TrustedClickLike): boolean {
+  if (!event) return true;
+  if (typeof event.nativeEvent?.isTrusted === 'boolean') {
+    return event.nativeEvent.isTrusted;
+  }
+  if (typeof event.isTrusted === 'boolean') {
+    return event.isTrusted;
+  }
+  return true;
+}
+
+export function trackTelegramClick(event?: TrustedClickLike): void {
+  if (typeof window === 'undefined' || !isRealUserClick(event)) return;
+  try {
+    (window as any).ym?.(114694435, 'reachGoal', 'tg_click');
+  } catch {
+    // Ignore tracking errors
   }
 }
 
-export function trackMaxClick(): void {
-  if (typeof window !== 'undefined') {
-    try {
-      (window as any).ym?.(114694435, 'reachGoal', 'max_click');
-    } catch {
-      // Ignore tracking errors
-    }
+export function trackMaxClick(event?: TrustedClickLike): void {
+  if (typeof window === 'undefined' || !isRealUserClick(event)) return;
+  try {
+    (window as any).ym?.(114694435, 'reachGoal', 'max_click');
+  } catch {
+    // Ignore tracking errors
   }
-}
-
-export function checkAndTriggerCalcActive(): void {
-  if (calcActiveFired || !userInteractedCalc) return;
-  if (typeof window !== 'undefined') {
-    const elapsed = (Date.now() - sessionStartTime) / 1000;
-    if (elapsed >= 25) {
-      try {
-        (window as any).ym?.(114694435, 'reachGoal', 'calc_active');
-        calcActiveFired = true;
-      } catch {
-        // Ignore tracking errors
-      }
-    }
-  }
-}
-
-export function trackCalcInteraction(): void {
-  userInteractedCalc = true;
-  checkAndTriggerCalcActive();
-}
-
-if (typeof window !== 'undefined') {
-  window.setTimeout(() => {
-    checkAndTriggerCalcActive();
-  }, 25500);
 }

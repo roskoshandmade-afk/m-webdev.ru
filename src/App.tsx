@@ -1,40 +1,67 @@
-import {useEffect, useRef, useState} from 'react';
+import {lazy, Suspense, useCallback, useEffect, useRef, useState} from 'react';
 import {CasesSection} from './components/CasesSection';
 import {CrimeaAndFaqSection} from './components/CrimeaAndFaqSection';
 import {Footer} from './components/Footer';
 import {Header} from './components/Header';
 import {HeroSection} from './components/HeroSection';
 import {LeadCaptureSection} from './components/LeadCaptureSection';
-import {PrivacyModal} from './components/PrivacyModal';
 import {ProcessAndProof} from './components/ProcessAndProof';
-import {ProposalModal} from './components/ProposalModal';
 import {ServiceComparisonSection} from './components/ServiceComparisonSection';
 import {ServicesAndCalculator} from './components/ServicesAndCalculator';
 import {WhyMWebSection} from './components/WhyMWebSection';
-import type {AddonId, ServiceOption} from './data/studioData';
+import type {AddonId, ServiceCategoryId, ServiceOption} from './data/studioData';
 import {
+  DEFAULT_BRIEF_DRAFT,
   DEFAULT_CALCULATOR_STATE,
+  loadActiveTab,
+  loadBriefDraft,
   loadCalculatorState,
+  saveActiveTab,
+  saveBriefDraft,
   saveCalculatorState,
+  type BriefDraft,
   type CalculatorState,
 } from './utils/briefFormatter';
 import {loadCopyMode, saveCopyMode, type CopyMode} from './utils/copyMode';
-import {trackCalcInteraction} from './utils/metrica';
 
-const DEV_MODE_STORAGE_KEY = 'mweb_dev_mode_v1';
+const PrivacyModal = lazy(() =>
+  import('./components/PrivacyModal').then((m) => ({default: m.PrivacyModal}))
+);
+const ProposalModal = lazy(() =>
+  import('./components/ProposalModal').then((m) => ({default: m.ProposalModal}))
+);
+
+const APPLIED_ROUTE_SESSION_KEY = 'mweb_applied_route_v1';
+
+const SERVICE_ALIAS_MAP: Record<string, {tab: ServiceCategoryId; serviceId?: string}> = {
+  sites: {tab: 'sites'},
+  visitka: {tab: 'sites', serviceId: 'srv-visitka'},
+  quiz: {tab: 'sites', serviceId: 'srv-quiz'},
+  landing: {tab: 'sites', serviceId: 'srv-landing'},
+  onepage: {tab: 'sites', serviceId: 'srv-onepage'},
+  turnkey: {tab: 'sites', serviceId: 'srv-turnkey'},
+  corporate: {tab: 'sites', serviceId: 'srv-corporate'},
+  shop: {tab: 'sites', serviceId: 'srv-shop'},
+  webapps: {tab: 'webapps'},
+  webapp: {tab: 'webapps', serviceId: 'srv-webapp-pwa'},
+  dashboard: {tab: 'webapps', serviceId: 'srv-webapp-dashboard'},
+  design: {tab: 'design-dev'},
+  'design-dev': {tab: 'design-dev'},
+  bots: {tab: 'bots'},
+  tgbot: {tab: 'bots', serviceId: 'srv-tgbot'},
+  maxbot: {tab: 'bots', serviceId: 'srv-maxbot'},
+  avitobot: {tab: 'bots', serviceId: 'srv-avitobot'},
+  marketing: {tab: 'marketing-seo'},
+  'marketing-seo': {tab: 'marketing-seo'},
+};
 
 export default function App() {
   const [calcState, setCalcState] = useState<CalculatorState>(() => loadCalculatorState());
+  const [briefDraft, setBriefDraft] = useState<BriefDraft>(() => loadBriefDraft());
+  const [activeTab, setActiveTab] = useState<ServiceCategoryId>(() => loadActiveTab());
   const [copyMode, setCopyMode] = useState<CopyMode>(() => loadCopyMode());
   const [privacyOpen, setPrivacyOpen] = useState(false);
-  const [devModalOpen, setDevModalOpen] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      return window.localStorage.getItem(DEV_MODE_STORAGE_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
+  const [devModalOpen, setDevModalOpen] = useState(false);
 
   const contactInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -43,20 +70,18 @@ export default function App() {
   }, [calcState]);
 
   useEffect(() => {
+    saveBriefDraft(briefDraft);
+  }, [briefDraft]);
+
+  useEffect(() => {
+    saveActiveTab(activeTab);
+  }, [activeTab]);
+
+  useEffect(() => {
     saveCopyMode(copyMode);
   }, [copyMode]);
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem(DEV_MODE_STORAGE_KEY, String(devModalOpen));
-      } catch {
-        // ignore
-      }
-    }
-  }, [devModalOpen]);
-
-  const scrollToSection = (sectionId: string, focusContactInput = false) => {
+  const scrollToSection = useCallback((sectionId: string, focusContactInput = false) => {
     const element = document.getElementById(sectionId);
     if (element) {
       element.scrollIntoView({behavior: 'smooth', block: 'start'});
@@ -66,10 +91,96 @@ export default function App() {
         contactInputRef.current?.focus({preventScroll: true});
       }, 450);
     }
+  }, []);
+
+  // Route RSYA URL hashes & query params without overwriting saved localStorage on page reload
+  useEffect(() => {
+    const applyRouteIntent = (isInitialLoad: boolean) => {
+      if (typeof window === 'undefined') return;
+      const params = new URLSearchParams(window.location.search);
+      const rawTab = (params.get('tab') || '').toLowerCase().trim();
+      const rawService = (params.get('service') || '').toLowerCase().trim();
+      const rawHash = window.location.hash.replace(/^#/, '').toLowerCase().trim();
+
+      const intentKey = rawService || rawTab || rawHash;
+      if (!intentKey) return;
+
+      const routeSignature = `${rawService}|${rawTab}|${rawHash}`;
+
+      // On reload with the exact same URL (e.g. RSYA UTM + service/hash), preserve user's localStorage choice
+      if (isInitialLoad) {
+        try {
+          if (window.sessionStorage.getItem(APPLIED_ROUTE_SESSION_KEY) === routeSignature) {
+            return;
+          }
+          window.sessionStorage.setItem(APPLIED_ROUTE_SESSION_KEY, routeSignature);
+        } catch {
+          // Ignore storage restrictions
+        }
+      }
+
+      const mapped = SERVICE_ALIAS_MAP[intentKey];
+
+      if (mapped) {
+        setActiveTab(mapped.tab);
+        if (mapped.serviceId) {
+          const targetId = mapped.serviceId;
+          setCalcState((prev) => {
+            let nextAddons = prev.addonIds;
+            if (targetId === 'srv-maxbot') {
+              nextAddons = nextAddons.filter((id) => id !== 'max-bot');
+            } else if (targetId === 'srv-avitobot') {
+              nextAddons = nextAddons.filter((id) => id !== 'avito-bot');
+            }
+            return {
+              ...prev,
+              primaryServiceId: targetId,
+              addonIds: nextAddons,
+              isPriceFrom: false,
+            };
+          });
+        }
+        window.setTimeout(() => scrollToSection('services'), 80);
+        return;
+      }
+
+      if (rawHash === 'brief' || rawHash === 'lead-form') {
+        window.setTimeout(() => scrollToSection('lead-form'), 80);
+      } else if (rawHash === 'calculator') {
+        window.setTimeout(() => scrollToSection('calculator'), 80);
+      }
+    };
+
+    applyRouteIntent(true);
+
+    const handleHashChange = () => applyRouteIntent(false);
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, [scrollToSection]);
+
+  const handleJumpToCategory = (category: ServiceCategoryId, presetServiceId?: string) => {
+    setActiveTab(category);
+    if (presetServiceId) {
+      setCalcState((prev) => {
+        let nextAddons = prev.addonIds;
+        if (presetServiceId === 'srv-maxbot') {
+          nextAddons = nextAddons.filter((id) => id !== 'max-bot');
+        } else if (presetServiceId === 'srv-avitobot') {
+          nextAddons = nextAddons.filter((id) => id !== 'avito-bot');
+        }
+        return {
+          ...prev,
+          primaryServiceId: presetServiceId,
+          addonIds: nextAddons,
+          isPriceFrom: false,
+        };
+      });
+    }
+    scrollToSection('services');
   };
 
   const handleSelectPrimaryAndScroll = (primaryId: string) => {
-    trackCalcInteraction();
+    setActiveTab('sites');
     setCalcState((prev) => ({
       ...prev,
       primaryServiceId: primaryId,
@@ -79,26 +190,22 @@ export default function App() {
   };
 
   const handleSelectCase = (caseId: 'evgenika' | 'mweb-calc' | 'body-tuning' | 'studio-pulse') => {
-    trackCalcInteraction();
-    if (caseId === 'evgenika') {
-      setCalcState({
-        primaryServiceId: 'srv-landing',
-        addonIds: ['domain-hosting-rf', 'basic-seo'],
-        isPriceFrom: false,
-      });
-    } else if (caseId === 'mweb-calc') {
+    if (caseId === 'evgenika' || caseId === 'mweb-calc') {
+      setActiveTab('sites');
       setCalcState({
         primaryServiceId: 'srv-landing',
         addonIds: ['domain-hosting-rf', 'basic-seo'],
         isPriceFrom: false,
       });
     } else if (caseId === 'body-tuning') {
+      setActiveTab('webapps');
       setCalcState({
         primaryServiceId: 'srv-webapp-pwa',
         addonIds: ['webapp-maintenance'],
         isPriceFrom: true,
       });
     } else if (caseId === 'studio-pulse') {
+      setActiveTab('webapps');
       setCalcState({
         primaryServiceId: 'srv-webapp-dashboard',
         addonIds: ['webapp-retainer'],
@@ -109,13 +216,19 @@ export default function App() {
   };
 
   const handleSelectService = (service: ServiceOption) => {
-    trackCalcInteraction();
     setCalcState((prev) => {
       if (service.kind === 'primary') {
-        const nextAddons =
+        let nextAddons =
           service.alsoAddAddonId && !prev.addonIds.includes(service.alsoAddAddonId)
             ? [...prev.addonIds, service.alsoAddAddonId]
             : prev.addonIds;
+
+        if (service.id === 'srv-maxbot') {
+          nextAddons = nextAddons.filter((id) => id !== 'max-bot');
+        } else if (service.id === 'srv-avitobot') {
+          nextAddons = nextAddons.filter((id) => id !== 'avito-bot');
+        }
+
         return {
           ...prev,
           primaryServiceId: service.id,
@@ -149,7 +262,6 @@ export default function App() {
   };
 
   const handleToggleAddon = (addonId: AddonId) => {
-    trackCalcInteraction();
     setCalcState((prev) => {
       const exists = prev.addonIds.includes(addonId);
       let nextAddons = exists
@@ -175,24 +287,35 @@ export default function App() {
     setCalcState(DEFAULT_CALCULATOR_STATE);
   };
 
+  const handleResetBriefDraft = () => {
+    setBriefDraft(DEFAULT_BRIEF_DRAFT);
+  };
+
   return (
     <div className="min-h-screen overflow-x-hidden bg-transparent text-[#0F172A] flex flex-col">
       <Header onRequestPrototype={() => scrollToSection('lead-form', true)} />
 
       <main className="flex-1">
         <HeroSection
+          copyMode={copyMode}
           onRequestPrototype={() => scrollToSection('lead-form', true)}
           onJumpToCalculator={() => scrollToSection('calculator')}
+          onJumpToCategory={handleJumpToCategory}
         />
 
-        <WhyMWebSection />
+        <WhyMWebSection copyMode={copyMode} />
 
         <ServiceComparisonSection
+          copyMode={copyMode}
           onSelectServiceAndScroll={handleSelectPrimaryAndScroll}
+          onOpenBotsCatalog={() => handleJumpToCategory('bots', 'srv-tgbot')}
         />
 
         <ServicesAndCalculator
           calcState={calcState}
+          briefDraft={briefDraft}
+          activeTab={activeTab}
+          onChangeTab={setActiveTab}
           onSelectService={handleSelectService}
           onToggleAddon={handleToggleAddon}
           onReset={handleResetCalculator}
@@ -203,26 +326,37 @@ export default function App() {
 
         <CasesSection onSelectCase={handleSelectCase} />
 
-        <ProcessAndProof />
+        <ProcessAndProof copyMode={copyMode} />
 
         <CrimeaAndFaqSection />
 
-        <LeadCaptureSection calcState={calcState} nameInputRef={contactInputRef} />
+        <LeadCaptureSection
+          calcState={calcState}
+          briefDraft={briefDraft}
+          onChangeBriefDraft={setBriefDraft}
+          onResetBriefDraft={handleResetBriefDraft}
+          nameInputRef={contactInputRef}
+        />
       </main>
 
       <Footer
         onOpenPrivacy={() => setPrivacyOpen(true)}
-        onToggleDevMode={() => setDevModalOpen(true)}
+        onUnlockDevMode={() => setDevModalOpen(true)}
       />
 
-      <PrivacyModal isOpen={privacyOpen} onClose={() => setPrivacyOpen(false)} />
-
-      <ProposalModal
-        isOpen={devModalOpen}
-        onClose={() => setDevModalOpen(false)}
-        calcState={calcState}
-        onUpdateCalcState={setCalcState}
-      />
+      <Suspense fallback={null}>
+        {privacyOpen && (
+          <PrivacyModal isOpen={privacyOpen} onClose={() => setPrivacyOpen(false)} />
+        )}
+        {devModalOpen && (
+          <ProposalModal
+            isOpen={devModalOpen}
+            onClose={() => setDevModalOpen(false)}
+            calcState={calcState}
+            onUpdateCalcState={setCalcState}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

@@ -1,5 +1,10 @@
 import {useState} from 'react';
-import {ArrowRight, Check, Plus, RotateCcw} from 'lucide-react';
+import {ArrowRight, Check, ExternalLink, Plus, RotateCcw, Send} from 'lucide-react';
+import {
+  getSafeHttpsUrl,
+  MAX_PROFILE_URL,
+  TELEGRAM_USERNAME,
+} from '../config/leadConfig';
 import {
   ADDON_OPTIONS,
   SERVICE_CATALOG,
@@ -9,17 +14,24 @@ import {
   type ServiceOption,
 } from '../data/studioData';
 import {
+  buildFormattedBrief,
+  buildTelegramDirectHref,
   calculateEstimate,
+  copyTextToClipboard,
   formatAddonPrice,
   formatRub,
+  isChatbotService,
+  type BriefDraft,
   type CalculatorState,
 } from '../utils/briefFormatter';
 import {
-  getHumanTabLabel,
-  getHumanServiceTitle,
+  getHumanAddonTitle,
   getHumanServiceSubtitle,
+  getHumanServiceTitle,
+  getHumanTabLabel,
   type CopyMode,
 } from '../utils/copyMode';
+import {trackMaxClick, trackTelegramClick} from '../utils/metrica';
 import {PalmShadows} from './PalmShadows';
 
 function pluralizeServices(count: number): string {
@@ -36,6 +48,9 @@ function pluralizeServices(count: number): string {
 
 interface ServicesAndCalculatorProps {
   calcState: CalculatorState;
+  briefDraft: BriefDraft;
+  activeTab: ServiceCategoryId;
+  onChangeTab: (tab: ServiceCategoryId) => void;
   onSelectService: (service: ServiceOption) => void;
   onToggleAddon: (addonId: AddonId) => void;
   onReset: () => void;
@@ -46,6 +61,9 @@ interface ServicesAndCalculatorProps {
 
 export function ServicesAndCalculator({
   calcState,
+  briefDraft,
+  activeTab,
+  onChangeTab,
   onSelectService,
   onToggleAddon,
   onReset,
@@ -53,9 +71,37 @@ export function ServicesAndCalculator({
   copyMode,
   onToggleCopyMode,
 }: ServicesAndCalculatorProps) {
-  const [activeTab, setActiveTab] = useState<ServiceCategoryId>('sites');
+  const [maxCopied, setMaxCopied] = useState(false);
 
   const estimate = calculateEstimate(calcState);
+  const isBotSelected = isChatbotService(estimate.service.id);
+
+  const quickBriefText = buildFormattedBrief({
+    name: briefDraft.name,
+    contact: briefDraft.contact,
+    city: briefDraft.city,
+    comment: briefDraft.comment,
+    calcState,
+  });
+
+  const telegramDirectHref = buildTelegramDirectHref(TELEGRAM_USERNAME, quickBriefText);
+  const safeMaxHref =
+    getSafeHttpsUrl(MAX_PROFILE_URL) ??
+    'https://max.ru/u/f9LHodD0cOI0Lot98NYptOQhSk7YF0raqppODtBQRVk-kXF2B4txMgE0xl0';
+
+  const handleCalcTelegramClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    trackTelegramClick(event);
+  };
+
+  const handleCalcMaxClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    trackMaxClick(event);
+    void copyTextToClipboard(quickBriefText).then((ok) => {
+      if (ok) {
+        setMaxCopied(true);
+        window.setTimeout(() => setMaxCopied(false), 3200);
+      }
+    });
+  };
 
   const isServiceSelected = (service: ServiceOption): boolean => {
     if (service.kind === 'primary') {
@@ -67,8 +113,14 @@ export function ServicesAndCalculator({
   return (
     <section
       id="services"
-      className="relative overflow-hidden py-16 sm:py-24 bg-transparent border-b border-[#E2E8F0]"
+      className="relative overflow-hidden py-16 sm:py-24 bg-transparent border-b border-[#E2E8F0] scroll-mt-20"
     >
+      {/* Semantic RSYA anchor targets */}
+      <span id="sites" className="sr-only" aria-hidden="true" />
+      <span id="bots" className="sr-only" aria-hidden="true" />
+      <span id="webapps" className="sr-only" aria-hidden="true" />
+      <span id="quiz" className="sr-only" aria-hidden="true" />
+
       <PalmShadows variant="services" />
 
       <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -79,7 +131,9 @@ export function ServicesAndCalculator({
               Каталог услуг и онлайн-калькулятор стоимости
             </h2>
             <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
-              Прозрачный прайс на создание сайтов, квизов, ботов и продвижение в Крыму без скрытых доплат. Выберите услугу, настройте пакетные опции и сразу рассчитайте смету проекта.
+              {copyMode === 'human'
+                ? 'Честные цены на сайты, опросники, автоответчики в Telegram, MAX и Авито без скрытых доплат. Выберите нужную задачу, отметьте пакетные опции и сразу увидите стоимость.'
+                : 'Прозрачный прайс на создание сайтов, квизов, чат-ботов (Telegram, MAX, Авито) и продвижение онлайн по всей РФ и Крыму. Выберите услугу и рассчитайте смету за минуту.'}
             </p>
           </div>
 
@@ -98,10 +152,11 @@ export function ServicesAndCalculator({
               По-человечески — переводим сложные айтишные термины на простой язык задач, клиентов и заявок.
             </p>
           </div>
-          <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-[#E2E8F0] shrink-0">
+          <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-[#E2E8F0] shrink-0 self-start sm:self-auto">
             <button
               type="button"
               onClick={() => onToggleCopyMode('standard')}
+              aria-pressed={copyMode === 'standard'}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 copyMode === 'standard'
                   ? 'bg-[#0F172A] text-white shadow-sm'
@@ -113,6 +168,7 @@ export function ServicesAndCalculator({
             <button
               type="button"
               onClick={() => onToggleCopyMode('human')}
+              aria-pressed={copyMode === 'human'}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 copyMode === 'human'
                   ? 'bg-[#2563EB] text-white shadow-sm'
@@ -143,7 +199,7 @@ export function ServicesAndCalculator({
                   role="tab"
                   aria-selected={active}
                   aria-controls={`tabpanel-${tab.id}`}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => onChangeTab(tab.id)}
                   className={`min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-2 ${
                     active
                       ? 'bg-[#0F172A] text-white'
@@ -185,8 +241,14 @@ export function ServicesAndCalculator({
                   >
                     {tabServices.map((service) => {
                       const selected = isServiceSelected(service);
-                      const displayTitle = copyMode === 'human' ? getHumanServiceTitle(service.id, service.title) : service.title;
-                      const displaySubtitle = copyMode === 'human' ? getHumanServiceSubtitle(service.id, service.subtitle) : service.subtitle;
+                      const displayTitle =
+                        copyMode === 'human'
+                          ? getHumanServiceTitle(service.id, service.title)
+                          : service.title;
+                      const displaySubtitle =
+                        copyMode === 'human'
+                          ? getHumanServiceSubtitle(service.id, service.subtitle)
+                          : service.subtitle;
                       return (
                         <div
                           key={service.id}
@@ -263,7 +325,7 @@ export function ServicesAndCalculator({
             <div className="floating-card rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <h3 className="text-sm sm:text-base font-bold text-[#0F172A]">
-                  Пакетные опции к сайту (вместе дешевле)
+                  Пакетные опции к проекту (вместе дешевле)
                 </h3>
                 <span className="text-xs text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                   Экономия до 2 500 ₽
@@ -272,14 +334,23 @@ export function ServicesAndCalculator({
 
               <div className="flex flex-wrap gap-2">
                 {ADDON_OPTIONS.map((addon) => {
+                  // Hide duplicate bot addon if that exact bot is already chosen as primary service
+                  if (
+                    (calcState.primaryServiceId === 'srv-maxbot' && addon.id === 'max-bot') ||
+                    (calcState.primaryServiceId === 'srv-avitobot' && addon.id === 'avito-bot')
+                  ) {
+                    return null;
+                  }
                   const active = calcState.addonIds.includes(addon.id);
+                  const addonTitle =
+                    copyMode === 'human' ? getHumanAddonTitle(addon.id, addon.title) : addon.title;
                   return (
                     <button
                       key={addon.id}
                       type="button"
                       onClick={() => onToggleAddon(addon.id)}
                       aria-pressed={active}
-                      className={`min-h-[42px] px-3.5 py-2 rounded-2xl sm:rounded-full border text-xs sm:text-sm font-medium transition-colors inline-flex flex-wrap items-center gap-2 cursor-pointer max-w-full ${
+                      className={`min-h-[42px] px-3.5 py-2 rounded-2xl sm:rounded-full border text-xs sm:text-sm font-medium transition-colors inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-left cursor-pointer max-w-full ${
                         active
                           ? 'bg-[#EFF6FF] border-[#2563EB] text-[#2563EB] font-semibold'
                           : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#475569] hover:bg-white hover:border-[#CBD5E1] hover:text-[#0F172A]'
@@ -295,7 +366,7 @@ export function ServicesAndCalculator({
                       >
                         {active && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                       </span>
-                      <span className="truncate">{addon.title}</span>
+                      <span className="break-words">{addonTitle}</span>
 
                       {addon.basePrice ? (
                         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
@@ -323,7 +394,7 @@ export function ServicesAndCalculator({
             </div>
           </div>
 
-          {/* Right: Sticky Architectural Estimate Sheet */}
+          {/* Right: Sticky Architectural Estimate Sheet — Unified Calculation & Direct Messenger Entry */}
           <aside
             id="calculator"
             aria-label="Калькулятор стоимости"
@@ -331,7 +402,9 @@ export function ServicesAndCalculator({
           >
             <div className="flex items-start justify-between gap-4 pb-5 border-b border-[#E2E8F0]">
               <div className="space-y-1">
-                <p className="text-xs font-semibold text-[#2563EB]">Предварительная смета</p>
+                <p className="text-xs font-semibold text-[#2563EB]">
+                  {isBotSelected ? 'Расчёт чат-бота' : 'Предварительная смета'}
+                </p>
                 <h3 className="text-lg sm:text-xl font-extrabold text-[#0F172A]">
                   Расчёт вашего проекта
                 </h3>
@@ -352,8 +425,10 @@ export function ServicesAndCalculator({
               <div className="pb-4 flex items-baseline justify-between gap-4">
                 <div className="space-y-0.5 min-w-0">
                   <p className="text-xs text-[#475569]">Основная услуга</p>
-                  <p className="text-sm sm:text-base font-bold text-[#0F172A] truncate">
-                    {copyMode === 'human' ? getHumanServiceTitle(estimate.service.id, estimate.service.title) : estimate.service.title}
+                  <p className="text-sm sm:text-base font-bold text-[#0F172A] break-words">
+                    {copyMode === 'human'
+                      ? getHumanServiceTitle(estimate.service.id, estimate.service.title)
+                      : estimate.service.title}
                   </p>
                 </div>
                 <span className="font-heading text-sm sm:text-base font-extrabold text-[#0F172A] tabular-nums shrink-0">
@@ -365,45 +440,55 @@ export function ServicesAndCalculator({
                 <div className="pt-4 space-y-2.5">
                   <p className="text-xs text-[#475569]">Выбранные опции</p>
                   <ul className="space-y-2">
-                    {estimate.addons.map((addon) => (
-                      <li
-                        key={addon.id}
-                        className="flex items-center justify-between gap-3 text-sm"
-                      >
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-[#0F172A] font-medium truncate">{addon.title}</span>
-                          {addon.savings && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 shrink-0">
-                              выгода {formatRub(addon.savings)}
+                    {estimate.addons.map((addon) => {
+                      const addonTitle =
+                        copyMode === 'human'
+                          ? getHumanAddonTitle(addon.id, addon.title)
+                          : addon.title;
+                      return (
+                        <li
+                          key={addon.id}
+                          className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                        >
+                          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                            <span className="text-[#0F172A] font-medium break-words">
+                              {addonTitle}
                             </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          {addon.basePrice && (
-                            <span className="text-xs line-through text-slate-400 tabular-nums">
-                              {formatRub(addon.basePrice)}
+                            {addon.savings && (
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 shrink-0">
+                                выгода {formatRub(addon.savings)}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0 ml-auto">
+                            {addon.basePrice && (
+                              <span className="text-xs line-through text-slate-400 tabular-nums">
+                                {formatRub(addon.basePrice)}
+                              </span>
+                            )}
+                            <span className="font-semibold text-[#0F172A] tabular-nums">
+                              +{formatAddonPrice(addon.price, addon.isMonthly)}
                             </span>
-                          )}
-                          <span className="font-semibold text-[#0F172A] tabular-nums">
-                            +{formatAddonPrice(addon.price, addon.isMonthly)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => onToggleAddon(addon.id)}
-                            aria-label={`Убрать опцию ${addon.title}`}
-                            className="w-6 h-6 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-                          >
-                            ×
-                          </button>
-                        </div>
-                      </li>
-                    ))}
+                            <button
+                              type="button"
+                              onClick={() => onToggleAddon(addon.id)}
+                              aria-label={`Убрать опцию ${addonTitle}`}
+                              className="w-6 h-6 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               ) : (
                 <div className="pt-4">
                   <p className="text-xs text-[#475569]">
-                    Дополнительные опции не выбраны — можно добавить слева при необходимости.
+                    {copyMode === 'human'
+                      ? 'Дополнительные опции не выбраны — при желании можно отметить нужные слева со скидкой.'
+                      : 'Дополнительные опции не выбраны — можно добавить слева при необходимости.'}
                   </p>
                 </div>
               )}
@@ -413,7 +498,10 @@ export function ServicesAndCalculator({
                 <div className="pt-4">
                   <div className="py-2.5 px-3.5 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-between text-xs sm:text-sm font-semibold text-emerald-900">
                     <span className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+                      <span
+                        className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"
+                        aria-hidden="true"
+                      />
                       Ваша экономия в пакете:
                     </span>
                     <span className="font-bold text-emerald-700 tabular-nums text-sm sm:text-base">
@@ -423,8 +511,8 @@ export function ServicesAndCalculator({
                 </div>
               )}
 
-              {/* Total Cost & Turnaround */}
-              <div className="pt-5 space-y-5">
+              {/* Total Cost, Direct Messenger Buttons & Brief Jump */}
+              <div className="pt-5 space-y-4">
                 <div className="flex items-end justify-between gap-4">
                   <div>
                     <p className="text-xs font-medium text-[#475569]">Итого ориентировочно</p>
@@ -440,17 +528,54 @@ export function ServicesAndCalculator({
                   </div>
                 </div>
 
+                {/* Direct 1-click Telegram & MAX buttons with auto-populated selected service */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <a
+                    href={telegramDirectHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={handleCalcTelegramClick}
+                    className="w-full min-h-[46px] px-4 py-2.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white font-semibold text-xs sm:text-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shadow-[0_10px_22px_-8px_rgba(37,99,235,0.45)]"
+                  >
+                    <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>В Telegram</span>
+                  </a>
+
+                  <a
+                    href={safeMaxHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={handleCalcMaxClick}
+                    className="w-full min-h-[46px] px-4 py-2.5 rounded-full bg-[#0F172A] hover:bg-[#1E293B] text-white font-semibold text-xs sm:text-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                  >
+                    <span
+                      className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-[#0EA5E9]/20 border border-[#0EA5E9]/40 text-[10px] font-bold tracking-wider text-[#38BDF8] leading-none shrink-0"
+                      aria-hidden="true"
+                    >
+                      MAX
+                    </span>
+                    <span>{maxCopied ? 'Бриф скопирован' : 'В MAX'}</span>
+                    <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                  </a>
+                </div>
+
                 <button
                   type="button"
                   onClick={onProceedToLead}
-                  className="w-full min-h-[52px] px-6 py-3.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white font-semibold text-sm sm:text-base transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer shadow-[0_12px_24px_-8px_rgba(37,99,235,0.45)]"
+                  className="w-full min-h-[46px] px-5 py-2.5 rounded-full bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] hover:border-[#2563EB] text-[#0F172A] hover:text-[#2563EB] font-semibold text-xs sm:text-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
                 >
-                  <span>Получить прототип по смете</span>
+                  <span>
+                    {isBotSelected
+                      ? 'Уточнить задачу по боту в брифе'
+                      : 'Уточнить детали и получить прототип'}
+                  </span>
                   <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                 </button>
 
                 <p className="text-xs text-[#475569] text-center leading-relaxed">
-                  Первый экран сайта делаем бесплатно за 24 часа — оплата только после согласования.
+                  {isBotSelected
+                    ? 'Выбранный чат-бот и смета подставятся автоматически — без предоплаты и VPN.'
+                    : 'Первый экран сайта делаем бесплатно за 24 часа — оплата только после согласования.'}
                 </p>
               </div>
             </div>
