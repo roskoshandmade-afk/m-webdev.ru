@@ -249,8 +249,11 @@ export function buildFormattedBrief(input: LeadBriefInput): string {
     '',
     `Направление: ${isBot ? 'Чат-бот / автоответчик' : 'Сайт / веб-проект'}`,
     `Услуга: ${estimate.service.title}`,
-    `Доп. опции: ${addonNames}`,
   ];
+
+  if (estimate.addons.length > 0) {
+    lines.push(`Доп. опции: ${addonNames}`);
+  }
 
   if (estimate.totalSavings > 0) {
     lines.push(`Ваша экономия в пакете: ${estimate.formattedSavings}`);

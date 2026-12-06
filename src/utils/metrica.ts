@@ -1,6 +1,7 @@
 /**
  * Yandex.Metrika goal tracking helper for M_WEB (counter ID: 114694435).
- * Goals (tg_click, max_click) fire strictly on trusted real user clicks on messenger buttons.
+ * Goals: Telegram (ID 708618300 -> 'tg_click') and MAX (ID 708619405 -> 'max_click').
+ * Fire strictly on trusted real user clicks on messenger buttons without blocking navigation.
  */
 
 type TrustedClickLike = {

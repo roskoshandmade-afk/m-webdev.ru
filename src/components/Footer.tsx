@@ -1,14 +1,23 @@
-import {useEffect, useRef, useState, type FormEvent} from 'react';
+import {useEffect, useRef, useState, type FormEvent, type MouseEvent} from 'react';
 import {Lock, X} from 'lucide-react';
 import {
   getSafeHttpsUrl,
   MAX_PROFILE_URL,
-  TELEGRAM_PROFILE_URL,
+  TELEGRAM_USERNAME,
 } from '../config/leadConfig';
+import {
+  buildFormattedBrief,
+  buildTelegramDirectHref,
+  copyTextToClipboard,
+  type BriefDraft,
+  type CalculatorState,
+} from '../utils/briefFormatter';
 import {trackMaxClick, trackTelegramClick} from '../utils/metrica';
 import {MWebLogo} from './MWebLogo';
 
 interface FooterProps {
+  calcState: CalculatorState;
+  briefDraft: BriefDraft;
   onOpenPrivacy: () => void;
   onUnlockDevMode: () => void;
 }
@@ -17,10 +26,19 @@ const DEV_PIN_CODE =
   (typeof import.meta.env?.VITE_DEV_PIN === 'string' && import.meta.env.VITE_DEV_PIN.trim()) ||
   '2026';
 
-export function Footer({onOpenPrivacy, onUnlockDevMode}: FooterProps) {
+export function Footer({calcState, briefDraft, onOpenPrivacy, onUnlockDevMode}: FooterProps) {
   const safeMaxHref =
     getSafeHttpsUrl(MAX_PROFILE_URL) ??
     'https://max.ru/u/f9LHodD0cOI0Lot98NYptOQhSk7YF0raqppODtBQRVk-kXF2B4txMgE0xl0';
+
+  const footerBriefText = buildFormattedBrief({
+    name: briefDraft.name,
+    contact: briefDraft.contact,
+    city: briefDraft.city,
+    comment: briefDraft.comment,
+    calcState,
+  });
+  const telegramDirectHref = buildTelegramDirectHref(TELEGRAM_USERNAME, footerBriefText);
 
   const clickTimesRef = useRef<number[]>([]);
   const [pinModalOpen, setPinModalOpen] = useState(false);
@@ -65,6 +83,11 @@ export function Footer({onOpenPrivacy, onUnlockDevMode}: FooterProps) {
     }
   };
 
+  const handleFooterMaxClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    trackMaxClick(event);
+    void copyTextToClipboard(footerBriefText);
+  };
+
   return (
     <footer className="relative overflow-hidden border-t border-[#E2E8F0] bg-white py-12 sm:py-14">
       <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-8">
@@ -85,7 +108,7 @@ export function Footer({onOpenPrivacy, onUnlockDevMode}: FooterProps) {
             <p className="text-xs sm:text-sm text-[#475569] max-w-md leading-relaxed">
               Работаем дистанционно без конструкторов и VPN ·{' '}
               <a
-                href={TELEGRAM_PROFILE_URL}
+                href={telegramDirectHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => trackTelegramClick(e)}
@@ -98,7 +121,7 @@ export function Footer({onOpenPrivacy, onUnlockDevMode}: FooterProps) {
                 href={safeMaxHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={(e) => trackMaxClick(e)}
+                onClick={handleFooterMaxClick}
                 className="font-medium text-[#0F172A] hover:text-[#2563EB] underline-offset-4 hover:underline transition-colors"
               >
                 MAX

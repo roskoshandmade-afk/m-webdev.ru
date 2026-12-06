@@ -116,6 +116,7 @@ export function ServicesAndCalculator({
       className="relative overflow-hidden py-16 sm:py-24 bg-transparent border-b border-[#E2E8F0] scroll-mt-20"
     >
       {/* Semantic RSYA anchor targets */}
+      <span id="prices" className="sr-only" aria-hidden="true" />
       <span id="sites" className="sr-only" aria-hidden="true" />
       <span id="bots" className="sr-only" aria-hidden="true" />
       <span id="webapps" className="sr-only" aria-hidden="true" />

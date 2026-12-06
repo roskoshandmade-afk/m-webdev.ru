@@ -34,6 +34,8 @@ const ProposalModal = lazy(() =>
 const APPLIED_ROUTE_SESSION_KEY = 'mweb_applied_route_v1';
 
 const SERVICE_ALIAS_MAP: Record<string, {tab: ServiceCategoryId; serviceId?: string}> = {
+  prices: {tab: 'sites'},
+  price: {tab: 'sites'},
   sites: {tab: 'sites'},
   visitka: {tab: 'sites', serviceId: 'srv-visitka'},
   quiz: {tab: 'sites', serviceId: 'srv-quiz'},
@@ -158,25 +160,40 @@ export default function App() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, [scrollToSection]);
 
-  const handleJumpToCategory = (category: ServiceCategoryId, presetServiceId?: string) => {
+  const handleJumpToCategory = (
+    category: ServiceCategoryId,
+    presetServiceId?: string,
+    scrollTarget: 'services' | 'calculator' = 'services'
+  ) => {
     setActiveTab(category);
+    saveActiveTab(category);
     if (presetServiceId) {
       setCalcState((prev) => {
         let nextAddons = prev.addonIds;
+        const selectingBot =
+          presetServiceId === 'srv-tgbot' ||
+          presetServiceId === 'srv-maxbot' ||
+          presetServiceId === 'srv-avitobot';
+
+        if (selectingBot && nextAddons.length === 1 && nextAddons[0] === 'domain-hosting-rf') {
+          nextAddons = [];
+        }
         if (presetServiceId === 'srv-maxbot') {
           nextAddons = nextAddons.filter((id) => id !== 'max-bot');
         } else if (presetServiceId === 'srv-avitobot') {
           nextAddons = nextAddons.filter((id) => id !== 'avito-bot');
         }
-        return {
+        const nextState: CalculatorState = {
           ...prev,
           primaryServiceId: presetServiceId,
           addonIds: nextAddons,
           isPriceFrom: false,
         };
+        saveCalculatorState(nextState);
+        return nextState;
       });
     }
-    scrollToSection('services');
+    window.setTimeout(() => scrollToSection(scrollTarget), 40);
   };
 
   const handleSelectPrimaryAndScroll = (primaryId: string) => {
@@ -223,18 +240,29 @@ export default function App() {
             ? [...prev.addonIds, service.alsoAddAddonId]
             : prev.addonIds;
 
+        const selectingBot =
+          service.id === 'srv-tgbot' ||
+          service.id === 'srv-maxbot' ||
+          service.id === 'srv-avitobot';
+
+        if (selectingBot && nextAddons.length === 1 && nextAddons[0] === 'domain-hosting-rf') {
+          nextAddons = [];
+        }
+
         if (service.id === 'srv-maxbot') {
           nextAddons = nextAddons.filter((id) => id !== 'max-bot');
         } else if (service.id === 'srv-avitobot') {
           nextAddons = nextAddons.filter((id) => id !== 'avito-bot');
         }
 
-        return {
+        const nextState: CalculatorState = {
           ...prev,
           primaryServiceId: service.id,
           addonIds: nextAddons,
           isPriceFrom: false,
         };
+        saveCalculatorState(nextState);
+        return nextState;
       }
 
       if (!service.addonId) {
@@ -298,9 +326,13 @@ export default function App() {
       <main className="flex-1">
         <HeroSection
           copyMode={copyMode}
+          calcState={calcState}
+          briefDraft={briefDraft}
           onRequestPrototype={() => scrollToSection('lead-form', true)}
           onJumpToCalculator={() => scrollToSection('calculator')}
-          onJumpToCategory={handleJumpToCategory}
+          onQuickSelectDirection={(category, serviceId) =>
+            handleJumpToCategory(category, serviceId, 'calculator')
+          }
         />
 
         <WhyMWebSection copyMode={copyMode} />
@@ -340,6 +372,8 @@ export default function App() {
       </main>
 
       <Footer
+        calcState={calcState}
+        briefDraft={briefDraft}
         onOpenPrivacy={() => setPrivacyOpen(true)}
         onUnlockDevMode={() => setDevModalOpen(true)}
       />
